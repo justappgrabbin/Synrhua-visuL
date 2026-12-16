@@ -1,0 +1,719 @@
+PRISM KEYS
+
+Intelligent Adaptive Keyboard & Analytical Discovery System
+
+1. Primary Objective
+
+Build a fully functional, system-wide Android smart keyboard that operates without an LLM, combining adaptive linguistic intelligence, personal knowledge retrieval, mathematical reasoning, pattern discovery, etymological analysis, communication assistance, programming tools, voice recognition and executable automation.
+
+The keyboard itself is the intelligent system. It must not depend on an external chatbot to perform its core functions.
+
+Deliver an installable Android APK that can be selected as the device's default input method and used inside existing applications, messaging platforms, browsers, terminals and code editors.
+
+2. Offline Linguistic Intelligence
+
+Implement a self-contained language processing engine using computational linguistics, statistical prediction, morphological analysis, grammatical rules and adaptive learning.
+
+Include:
+
+- Offline predictive text and sentence completion.
+- High-accuracy spelling correction.
+- Context-sensitive autocorrect.
+- Automatic punctuation and capitalization.
+- Grammar and sentence structure correction.
+- Recognition of slang, dialects, abbreviations and invented terminology.
+- Contextual word substitution.
+- Custom dictionaries and vocabulary.
+- Scientific and technical terminology.
+- Multilingual input and language detection.
+- Configurable text expansion and customizable macros.
+- Cursor navigation, text selection, undo and redo.
+- Searchable clipboard history with privacy controls.
+
+Distinguish intentional expressions from accidental spelling or grammatical errors.
+
+3. Personal Typing Intelligence
+
+Develop a persistent, locally stored personal language profile that adapts through continued use.
+
+Learn:
+
+- Frequently used words and expressions.
+- Sentence construction patterns.
+- Personal vocabulary and terminology.
+- Preferred punctuation habits.
+- Common typing mistakes.
+- Context-specific communication styles.
+- Accepted and rejected corrections.
+- Preferred methods of explaining ideas.
+- Recurring subjects, projects and concepts.
+- Personally defined meanings and relationships.
+
+Learning must be cumulative, inspectable, editable, exportable and reversible.
+
+Do not progressively erase the user's personality by forcing standardized language onto every expression.
+
+4. Real-Time Rephrasing Engine
+
+Allow users to select a sentence, paragraph or entire message and immediately generate alternative formulations through non-LLM linguistic transformations, lexical relationships, grammatical restructuring and configurable expression patterns.
+
+Provide selectable styles:
+
+- Original personal style
+- Sassy
+- Assertive
+- Professional
+- Academic
+- Technical
+- Diplomatic
+- Casual
+- Persuasive
+- Concise
+- Elaborative
+- Direct
+- Humorous
+
+Support adjustable tone intensity.
+
+Preserve the original meaning, factual claims, intent and emotional position unless the user explicitly requests a change.
+
+Display alternatives directly above the keyboard and allow one-tap replacement, comparison or restoration.
+
+5. Communication Clarity Engine
+
+Analyze outgoing messages and, where accessible with permission, selected incoming messages and conversational context for potential misunderstandings.
+
+Identify:
+
+- Ambiguous wording.
+- Unclear references.
+- Missing contextual information.
+- Unintended implications.
+- Contradictory statements.
+- Potentially misinterpreted tone.
+- Confusion between questions, instructions, observations and claims.
+- Unclear distinctions between literal and figurative expressions.
+- Changes in the subject of a conversation.
+- Differences in how participants define or use the same terminology.
+- Possible misunderstandings caused by grammatical structure or word choice.
+
+Explain specifically why something might be misunderstood and offer alternative formulations.
+
+Do not automatically assume what another person thinks or intends.
+
+Provide clarification assistance without unnecessarily softening, censoring or changing the user's position.
+
+6. Knowledge Verification and Receipts Engine
+
+Automatically identify potentially verifiable claims within typed, pasted or dictated content.
+
+Classify statements as factual, historical, mathematical, scientific, technical, hypothetical, observational, opinion-based or interrogative.
+
+Offer to investigate claims using authorized sources:
+
+- Google Drive.
+- Local device files.
+- Personal document libraries.
+- GitHub repositories.
+- Previously collected research.
+- Saved conversations where accessible.
+- Academic publications.
+- Public knowledge databases.
+- Web search.
+- Official documentation.
+- Primary sources.
+
+Prioritize the user's existing knowledge library when investigating previously researched subjects.
+
+Implement document indexing, full-text search, entity extraction, semantic relationships, lexical expansion, evidence ranking and source comparison without requiring an LLM.
+
+Return evidence with its title, author, date, relevant passage, document location, original source link and relationship to the claim.
+
+Distinguish direct support, partial support, contradiction and insufficient evidence.
+
+Never fabricate citations or treat the absence of retrieved evidence as proof that a claim is false.
+
+Receipts Mode
+
+Provide one-tap options to:
+
+- Insert numbered citations.
+- Attach supporting quotations.
+- Insert source links.
+- Add formatted bibliographies.
+- Insert evidence-based clarifications.
+- Save evidence to the personal knowledge library.
+- Retrieve previously investigated claims and their supporting evidence.
+
+Preserve established research conclusions together with their supporting evidence, reasoning, scope and unresolved questions.
+
+Do not force users to repeatedly reconstruct previously completed research.
+
+Network-based research must be permission-controlled. Core keyboard functionality must remain operational offline.
+
+7. Pattern Recognition and Discovery Engine
+
+Build an independent computational pattern detector capable of examining language, numerical information, symbolic expressions, sequences, documents, structured data and relationships between concepts.
+
+Pattern recognition must extend beyond predefined keyword matching.
+
+Detectable Patterns
+
+Support detection and analysis of:
+
+- Repetition and recurrence.
+- Numerical sequences.
+- Ratios and proportions.
+- Symmetry and asymmetry.
+- Cycles and periodicity.
+- Hierarchical structures.
+- Recursive relationships.
+- Combinatorial structures.
+- Morphological patterns.
+- Geometric relationships.
+- Linguistic transformations.
+- Structural correspondences.
+- Graph relationships.
+- Statistical correlations.
+- Anomalies and inconsistencies.
+- Shared organizational principles across different domains.
+- Potential structural isomorphisms.
+
+Cross-Domain Discovery
+
+Allow the system to compare structures across mathematics, language, biology, engineering, computer science, historical material and other indexed knowledge domains.
+
+When potentially related patterns are detected:
+
+1. Identify the specific elements being compared.
+2. Describe their individual structures.
+3. Establish the proposed correspondence.
+4. Identify similarities and differences.
+5. Determine whether the relationship can be mathematically or empirically tested.
+6. Perform applicable tests.
+7. Retrieve relevant supporting or conflicting evidence.
+8. Present the findings with their evidentiary status.
+9. Offer to preserve the relationship in the user's knowledge library.
+
+Do not presume that relationships are absent merely because they originate in different disciplines.
+
+Do not automatically classify a correspondence as coincidence, causation or equivalence without appropriate investigation.
+
+Distinguish observed correspondence from explanations of why that correspondence exists.
+
+Computational Methods
+
+Implement appropriate methods including:
+
+- Sequence alignment.
+- Graph matching.
+- Graph isomorphism testing.
+- Tree comparison.
+- Structural hashing.
+- Frequency analysis.
+- Autocorrelation.
+- Clustering.
+- Association-rule mining.
+- Symbolic pattern matching.
+- Constraint satisfaction.
+- Statistical significance testing where applicable.
+- User-defined pattern recognition rules.
+
+Account for multiple comparisons, incomplete data and false-positive pattern detection.
+
+Allow users to define new patterns, recognition criteria, transformation rules and relationships without modifying the keyboard's source code.
+
+8. Mathematical Intelligence Engine
+
+Build a native mathematical analysis system capable of recognizing mathematical concepts within ordinary written and spoken language, symbolic notation and numerical expressions.
+
+The keyboard should identify when the user is describing a mathematical relationship even when conventional mathematical notation is absent.
+
+Mathematical Domains
+
+Support:
+
+- Arithmetic.
+- Algebra.
+- Geometry.
+- Trigonometry.
+- Calculus.
+- Probability.
+- Statistics.
+- Number theory.
+- Set theory.
+- Combinatorics.
+- Graph theory.
+- Linear algebra.
+- Boolean logic.
+- Symbolic logic.
+- Topological concepts.
+- Dynamical systems.
+- Dimensional analysis.
+- Ratios, proportions and scaling.
+- Coordinate systems.
+- Transformations and invariants.
+
+Mathematical Functions
+
+Provide:
+
+- Exact and numerical calculations.
+- Equation recognition.
+- Conversion between natural-language descriptions and mathematical notation.
+- Equation simplification.
+- Symbolic manipulation.
+- Equation solving.
+- Unit conversion.
+- Dimensional consistency checking.
+- Matrix operations.
+- Sequence analysis.
+- Function plotting.
+- Mathematical relationship comparison.
+- Counterexample generation where computationally feasible.
+- Verification of supported mathematical identities.
+- Constraint testing.
+- LaTeX and Unicode mathematical input.
+
+Use symbolic mathematics engines, numerical libraries, mathematical parsers, proof-checking tools and deterministic algorithms.
+
+Show the actual calculation, transformation, assumptions or proof steps used to establish a result.
+
+Do not substitute a numerical example for a general mathematical proof.
+
+If a natural-language statement has multiple mathematical interpretations, present those interpretations instead of silently selecting one.
+
+Concept Identification
+
+When mathematical concepts are detected, offer:
+
+- The mathematical name of the concept.
+- A precise definition.
+- Applicable formulas.
+- Related concepts.
+- Relevant mathematical properties.
+- Potential applications.
+- Examples.
+- Supporting references.
+- Options to test the relationship.
+
+Recognize concepts without requiring the user to already know their formal mathematical names.
+
+9. Etymological and Morphological Intelligence Engine
+
+Implement an offline-capable linguistic investigation engine that can identify the structure, origin, composition and documented historical development of words.
+
+Etymological Analysis
+
+Identify where supported:
+
+- Root words.
+- Prefixes and suffixes.
+- Morphemes.
+- Compound words.
+- Historical spellings.
+- Source languages.
+- Borrowed words.
+- Cognates.
+- Reconstructed ancestral forms.
+- Sound changes.
+- Semantic shifts.
+- Grammatical transformations.
+- Historical meanings.
+- Relationships between related languages.
+
+Provide documented etymological pathways showing how words and meanings developed over time.
+
+Distinguish a documented historical origin from a reconstructed form, disputed derivation or speculative interpretation.
+
+Morphological Analysis
+
+Allow the keyboard to decompose words into their meaningful constituent elements.
+
+Support multiple morphological systems, including:
+
+- Inflection.
+- Derivation.
+- Agglutination.
+- Compounding.
+- Reduplication.
+- Noun-class systems.
+- Root-and-pattern morphology.
+- Language-specific grammatical structures.
+- User-defined morphological systems.
+
+Do not assume that every language follows English grammatical or morphological conventions.
+
+Comparative Linguistics
+
+Allow users to compare words, morphemes, grammatical structures and sound patterns across different languages and language families.
+
+Identify potentially significant relationships while distinguishing:
+
+- Documented common ancestry.
+- Borrowing.
+- Structural similarity.
+- Shared semantic properties.
+- Phonetic similarity.
+- Independent development.
+- Unverified proposed relationships.
+
+Do not establish historical relationships based solely on similar spelling or pronunciation.
+
+Etymological Sources
+
+Support appropriately licensed offline dictionaries, lexical databases, historical corpora, morphological datasets, etymological dictionaries, linguistic research and user-provided source documents.
+
+Retrieve source citations and relevant supporting passages.
+
+Allow users to insert etymological explanations, morphological decompositions and comparative linguistic findings directly into their messages.
+
+10. Analytical Discovery Workspace
+
+Create a dedicated expandable workspace within the keyboard for investigating newly identified concepts and relationships.
+
+When a pattern, mathematical concept or etymological relationship is detected, display a nonintrusive indicator.
+
+Allow the user to expand that indicator to access:
+
+- Identify.
+- Explain.
+- Decompose.
+- Compare.
+- Calculate.
+- Test.
+- Visualize.
+- Research.
+- Find related concepts.
+- Find contradictory evidence.
+- Retrieve previous research.
+- Save discovery.
+- Insert findings.
+- Insert numbered receipts.
+
+Enable multiple engines to work together.
+
+For example, a linguistic pattern might be passed to the mathematical engine for structural analysis, then to the knowledge engine for source retrieval, and finally to the discovery engine for relationship registration.
+
+Persistent Discovery Graph
+
+Maintain a locally stored knowledge graph connecting:
+
+- Concepts.
+- Words.
+- Morphemes.
+- Mathematical structures.
+- Formulas.
+- Patterns.
+- Claims.
+- Sources.
+- Tests.
+- Findings.
+- User-defined relationships.
+
+Store each relationship with its provenance, supporting evidence, verification status, applicable assumptions and revision history.
+
+Distinguish newly discovered relationships from previously established relationships.
+
+Allow the user to inspect, correct, extend, export and reuse the graph.
+
+The system should become increasingly useful as its collection of verified relationships expands.
+
+11. Speaker-Aware Voice Keyboard
+
+Implement offline speech recognition and voice dictation using non-LLM speech-processing models.
+
+Include:
+
+- Continuous dictation while explicitly activated.
+- Automatic punctuation.
+- Spoken punctuation commands.
+- Speaker diarization.
+- Speaker labeling.
+- Optional recognition of enrolled speakers.
+- Multi-speaker transcription.
+- Timestamped conversation segments.
+- Voice-controlled editing.
+- Custom spoken macros.
+- Recognition of personal vocabulary.
+- Voice-based access to keyboard functions.
+
+Distinguish speaker separation from confirmed speaker identity.
+
+Allow conversations to be formatted as transcripts, messages, meeting notes or labeled dialogue.
+
+Apply the linguistic, mathematical, pattern recognition, etymological and knowledge verification engines to spoken content as well as typed content.
+
+Provide clear microphone indicators and recording controls.
+
+Audio must not be transmitted externally without explicit permission.
+
+12. Developer Mode
+
+Transform the keyboard into a mobile programming and development environment.
+
+Include:
+
+- Programming language detection.
+- Language-specific keyboard layouts.
+- Syntax highlighting within the keyboard's editor and preview.
+- Automatic indentation.
+- Bracket and quotation completion.
+- Context-sensitive code completion.
+- Symbol and operator shortcuts.
+- Reusable code snippets.
+- Custom programming macros.
+- Syntax validation.
+- Error detection and explanations.
+- Documentation retrieval.
+- Local project search.
+- Terminal shortcuts.
+- Regular expression tools.
+- JSON formatting and validation.
+- Unicode and hexadecimal tools.
+- Git command assistance.
+- File and directory navigation.
+- Algorithm recognition.
+- Code pattern analysis.
+- Dependency and relationship analysis.
+- Mathematical expression conversion into supported programming languages.
+
+Provide actual code execution through isolated local runtimes where supported, beginning with JavaScript and expandable to Python and other languages.
+
+Display execution output, errors and logs directly within the keyboard's expandable workspace.
+
+Use parsers, syntax trees, static analysis, language servers, mathematical engines and documentation indexing instead of LLM-generated code.
+
+Never execute code or destructive commands automatically without appropriate authorization.
+
+13. Echo Automata Operating Modes
+
+Implement an expandable and contractible keyboard interface with distinct but interconnected functional modes.
+
+TYPE
+
+Intelligent typing, prediction, correction, personal vocabulary and text editing.
+
+TALK
+
+Voice dictation, speaker-aware transcription, voice commands and spoken macros.
+
+PRISM
+
+Rephrasing, tone selection, Sassy Mode, communication clarity and linguistic analysis.
+
+RECEIPTS
+
+Claim detection, knowledge retrieval, evidence comparison and citation insertion.
+
+DISCOVER
+
+Pattern detection, structural comparison, concept identification and cross-domain investigation.
+
+MATH
+
+Calculations, mathematical reasoning, symbolic manipulation, graphing and relationship testing.
+
+ETYMO
+
+Etymological investigation, morphological decomposition and comparative linguistics.
+
+DEV
+
+Programming, code editing, syntax assistance, documentation and execution.
+
+AUTOMATA
+
+User-configurable workflows, executable macros, connected tools and application actions.
+
+HANDS
+
+Permission-controlled interaction with supported applications, files, system functions and external services.
+
+Each mode must contain real operational functionality rather than decorative buttons or placeholder interfaces.
+
+All modes must be able to exchange structured results through defined interfaces.
+
+14. Automation and Custom Macros
+
+Provide a visual macro editor that allows users to create executable keyboard actions.
+
+Support:
+
+- Text insertion.
+- Clipboard transformations.
+- Keyboard shortcuts.
+- File operations.
+- Application launching.
+- Conditional actions.
+- Sequential workflows.
+- Local scripts.
+- Authorized API requests.
+- Custom commands.
+- Variables and reusable parameters.
+- User-defined triggers.
+- Mathematical transformations.
+- Custom pattern detectors.
+- Automated document searches.
+- Custom linguistic transformations.
+- Citation formatting.
+
+Allow macros to be activated through buttons, typed abbreviations, voice commands or supported gestures.
+
+Include permission controls, execution previews, error reporting and execution history.
+
+15. Knowledge and Connection Management
+
+Provide a dedicated connection manager for local and external knowledge sources.
+
+Allow users to connect and disconnect services, select folders and repositories, index permitted documents, configure synchronization, manage cached knowledge, inspect indexed sources and control which functions may access each source.
+
+Support importing dictionaries, mathematical libraries, linguistic databases, structured datasets, research documents and custom knowledge graphs.
+
+External connections must extend the keyboard's capabilities rather than replace its native functionality.
+
+No external service or LLM should be required for ordinary typing, local correction, prediction, personal learning or local macros.
+
+16. Interface and Visual Design
+
+Create a polished, dark, phone-first keyboard with customizable themes, layouts, typography and interaction behavior.
+
+Use deep charcoal, mauve, ultraviolet purple and configurable accents as the default aesthetic.
+
+Include:
+
+- Resizable keyboard.
+- Floating keyboard.
+- Expandable workspace.
+- One-handed layouts.
+- Customizable function toolbar.
+- Number and symbol rows.
+- Mathematical symbols.
+- Gesture controls.
+- Searchable functions.
+- Adjustable key sizes.
+- Configurable haptic feedback.
+- Accessible controls.
+- Clearly differentiated mode interfaces.
+- Immediate access to corrections, evidence and alternative expressions.
+- Nonintrusive indicators for detected claims, patterns and concepts.
+- Interactive mathematical plots.
+- Expandable morphological decomposition views.
+- Relationship and knowledge graph visualization.
+
+The standard typing interface must remain responsive and uncluttered.
+
+Advanced functionality should expand directly from the keyboard when needed.
+
+Users should not have to constantly leave their current application to access the keyboard's intelligence.
+
+17. Technical Architecture
+
+Use a modular, local-first architecture.
+
+Inspect and reuse existing Prism Keys and Echo Automata implementations where available, especially the original "synth-keyboard.ts" engine.
+
+Preserve functioning original components. Do not replace working functionality with mock implementations.
+
+Computational foundations may include:
+
+- Tries and finite-state transducers.
+- N-gram language models.
+- Adaptive word-frequency models.
+- Edit-distance and phonetic matching.
+- Morphological parsers.
+- Dependency and grammatical parsing.
+- Lexical and semantic knowledge graphs.
+- Local document indexing and full-text retrieval.
+- Rule-based sentence transformations.
+- Non-LLM classifiers.
+- Symbolic mathematics engines.
+- Numerical computation libraries.
+- Graph algorithms.
+- Statistical pattern recognition.
+- Sequence analysis.
+- Constraint solvers.
+- Abstract syntax trees.
+- Language servers.
+- Offline speech recognition.
+- Persistent local storage.
+- Permission-controlled execution engines.
+
+Statistical models and specialized non-LLM machine-learning models are permitted.
+
+Do not substitute a remotely hosted or locally hosted LLM for functionality that the keyboard is required to possess.
+
+Separate computational engines from the presentation layer so that every capability can be independently invoked, tested, extended and reused.
+
+Implement Android InputMethodService integration and use supported Android APIs for input, voice, floating interfaces and application interoperability.
+
+Respect operating-system restrictions, secure input fields, application boundaries and user permissions.
+
+Optimize expensive analytical operations so they do not interrupt ordinary typing.
+
+18. Privacy and Ownership
+
+The user owns their typing profile, personal vocabulary, macros, knowledge index, discovery graph and recorded information.
+
+Include:
+
+- Local-first storage.
+- Configurable learning.
+- Incognito typing.
+- Secure credential storage.
+- Per-application privacy settings.
+- Export and import.
+- User-controlled deletion.
+- Explicit authorization for external requests.
+- Automatic exclusion of passwords and secure input fields from learning and recording.
+
+Do not silently upload keystrokes, clipboard contents, conversations or private documents.
+
+Allow automatic detection and investigation features to be independently enabled, disabled or limited to selected applications.
+
+19. Deliverables and Acceptance Criteria
+
+Deliver:
+
+- A complete installable Android APK.
+- Full source code.
+- Reproducible build instructions.
+- A dependency inventory.
+- Functional onboarding and keyboard activation.
+- Offline language resources.
+- Working local persistence.
+- A knowledge connection manager.
+- Functional settings.
+- Automated tests.
+- A documented capability inventory.
+- A user guide.
+
+Verify the application using actual Android input-method testing.
+
+Test offline typing, predictive text, autocorrection, personal learning, rephrasing, claim detection, evidence retrieval, citation insertion, voice transcription, speaker separation, macros, code editing and code execution.
+
+Additionally, test:
+
+- Recognition of previously unseen patterns.
+- Distinction between genuine structural correspondences and superficial similarities.
+- Mathematical concept recognition from natural-language descriptions.
+- Exact symbolic calculations.
+- Mathematical relationship verification.
+- Etymological source retrieval.
+- Morphological decomposition across supported languages.
+- Comparative linguistic analysis.
+- Persistent storage and retrieval of discoveries.
+- Communication between independent computational engines.
+- Preservation of evidence and reasoning.
+
+Measure correction accuracy, prediction quality, analytical accuracy, false-positive rates, response latency, memory consumption and battery usage.
+
+Explicitly identify functionality restricted by Android, unavailable source data, unsupported mathematical domains or limitations of the implemented analytical methods.
+
+Do not claim universal reasoning capabilities that have not been implemented and tested.
+
+Do not deliver a website, simulated keyboard, static prototype, chatbot wrapper or nonfunctional interface as the completed product.
+
+The finished product must be an intelligent keyboard that a person can install, activate and use throughout their everyday digital life.
+
+The system must do more than assist expression. It must help its user identify, investigate, understand, verify and retain knowledge.

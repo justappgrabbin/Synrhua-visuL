@@ -1,0 +1,724 @@
+package com.example.ui.ime
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import com.example.core.MacroExecutionOutcomeInfo
+import com.example.core.PrismCoreHub
+import com.example.data.local.ClipboardItemEntity
+import com.example.data.local.DiscoveryEdgeEntity
+import com.example.data.local.DiscoveryNodeEntity
+import com.example.data.local.KnowledgeDocEntity
+import com.example.data.local.MacroEntity
+import com.example.data.local.VisualRecipeEntity
+import com.example.engines.automation.MacroExecutionOutcome
+import com.example.engines.dev.CodeExecutionResult
+import com.example.engines.dev.StaticAnalysisReport
+import com.example.engines.etymo.ComparativeReport
+import com.example.engines.etymo.EtymologyEntry
+import com.example.engines.linguistic.ClarityReport
+import com.example.engines.linguistic.RephraseAlternative
+import com.example.engines.linguistic.RephraseStyle
+import com.example.engines.linguistic.WordSuggestion
+import com.example.engines.math.MathAnalysisResult
+import com.example.engines.neural.AppContextCategory
+import com.example.engines.neural.ProactiveAction
+import com.example.engines.neural.WatchedContextState
+import com.example.engines.pattern.CrossDomainDiscovery
+import com.example.engines.pattern.DetectedPattern
+import com.example.engines.receipts.DetectedClaim
+import com.example.engines.receipts.EvidenceReceipt
+import com.example.engines.visual.Point2D
+import com.example.engines.visual.VisualDocument
+import com.example.engines.visual.VisualLayer
+import com.example.engines.visual.VisualPrimitive
+import com.example.engines.voice.TranscriptSegment
+import com.example.engines.voice.VoiceCommandResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+enum class PrismMode(val label: String, val badge: String) {
+    TYPE("TYPE", "Keys"),
+    DRAW("DRAW", "Visual"),
+    PRISM("PRISM", "Style"),
+    MATH("MATH", "Calc"),
+    ETYMO("ETYMO", "Roots"),
+    RECEIPTS("RECEIPTS", "Cite"),
+    DISCOVER("DISCOVER", "Graph"),
+    DEV("DEV", "Code"),
+    TALK("TALK", "Voice"),
+    AUTOMATA("AUTOMATA", "Macro"),
+    HANDS("HANDS", "Watch")
+}
+
+interface KeyboardTargetAdapter {
+    fun getTextBeforeCursor(maxChars: Int = 2000): String
+    fun commitText(text: String)
+    fun replaceAllBuffer(newText: String)
+    fun deleteCharsBeforeCursor(count: Int)
+    fun moveCursor(delta: Int)
+    fun sendEnterAction()
+    fun commitRichImage(uri: Uri, mimeType: String, description: String): Boolean
+}
+
+data class KeyboardSessionUiState(
+    val activeMode: PrismMode = PrismMode.TYPE,
+    val shiftMode: Int = 0, // 0=lower, 1=shiftOnce, 2=capsLock
+    val symbolPage: Int = 0, // 0=ABC, 1=?123, 2=MATH/DEV
+    val showClipboardDrawer: Boolean = false,
+    val showMiniKeyboardInMode: Boolean = false,
+    val activePackageName: String = "com.example.sandbox",
+    val isPasswordField: Boolean = false,
+    val bufferText: String = "",
+    val suggestions: List<WordSuggestion> = emptyList(),
+    val clipboardHistory: List<ClipboardItemEntity> = emptyList(),
+    val copiedClipboardLatest: String = "",
+    val watchedContext: WatchedContextState? = null,
+    val neuralUpdateCount: Int = 0,
+    val neuralBaselineReward: Double = 0.0,
+    val statusBanner: String = "",
+
+    // Mode outputs
+    val rephraseAlternatives: List<RephraseAlternative> = emptyList(),
+    val clarityReport: ClarityReport? = null,
+    val mathResult: MathAnalysisResult? = null,
+    val mathInput: String = "",
+    val etymoEntry: EtymologyEntry? = null,
+    val comparativeReport: ComparativeReport? = null,
+    val detectedClaims: List<DetectedClaim> = emptyList(),
+    val receipts: List<EvidenceReceipt> = emptyList(),
+    val isSearchingOnline: Boolean = false,
+    val detectedPatterns: List<DetectedPattern> = emptyList(),
+    val crossDomainDiscovery: CrossDomainDiscovery? = null,
+    val discoveryNodes: List<DiscoveryNodeEntity> = emptyList(),
+    val discoveryEdges: List<DiscoveryEdgeEntity> = emptyList(),
+    val knowledgeDocs: List<KnowledgeDocEntity> = emptyList(),
+    val savedRecipes: List<VisualRecipeEntity> = emptyList(),
+    val visualDoc: VisualDocument? = null,
+    val drawPrompt: String = "hexagonal prism geometry",
+    val drawColorHex: String = "#8B5CF6",
+    val drawStrokeWidth: Float = 5f,
+    val drawSymmetryFolds: Int = 1,
+    val devCode: String = "const sum = [1, 2, 3, 5, 8].reduce((a, b) => a + b, 0);\nconsole.log('Sum =', sum);\nsum;",
+    val devExecResult: CodeExecutionResult? = null,
+    val devStaticReport: StaticAnalysisReport? = null,
+    val isVoiceListening: Boolean = false,
+    val voicePartial: String = "",
+    val voiceSegments: List<TranscriptSegment> = emptyList(),
+    val voiceFormat: String = "dialogue",
+    val macros: List<MacroEntity> = emptyList(),
+    val lastMacroOutcome: MacroExecutionOutcome? = null,
+    val exportedArtifactMessage: String = ""
+)
+
+class KeyboardSessionController(
+    private val context: Context,
+    val hub: PrismCoreHub,
+    var target: KeyboardTargetAdapter
+) {
+    private val _state = MutableStateFlow(
+        KeyboardSessionUiState(
+            visualDoc = hub.visualNLParser.generateFromPrompt("hexagonal prism geometry")
+        )
+    )
+    val state: StateFlow<KeyboardSessionUiState> = _state.asStateFlow()
+
+    private val undoStack = ArrayDeque<String>()
+    private val redoStack = ArrayDeque<String>()
+    private var previousWord: String = ""
+
+    init {
+        hub.scope.launch {
+            hub.dao.observeClipboard().collect { items ->
+                _state.update { it.copy(clipboardHistory = items) }
+            }
+        }
+        hub.scope.launch {
+            hub.dao.observeMacros().collect { list ->
+                _state.update { it.copy(macros = list) }
+            }
+        }
+        hub.scope.launch {
+            hub.dao.observeVisualRecipes().collect { recipes ->
+                _state.update { it.copy(savedRecipes = recipes) }
+            }
+        }
+        hub.scope.launch {
+            hub.dao.observeKnowledgeDocs().collect { docs ->
+                _state.update { it.copy(knowledgeDocs = docs) }
+            }
+        }
+        hub.scope.launch {
+            hub.dao.observeDiscoveryNodes().collect { nodes ->
+                _state.update { it.copy(discoveryNodes = nodes) }
+            }
+        }
+        hub.scope.launch {
+            hub.dao.observeDiscoveryEdges().collect { edges ->
+                _state.update { it.copy(discoveryEdges = edges) }
+            }
+        }
+    }
+
+    fun onInputSessionStarted(packageName: String, isPassword: Boolean, initialText: String) {
+        _state.update {
+            it.copy(
+                activePackageName = packageName.ifBlank { "com.example.sandbox" },
+                isPasswordField = isPassword,
+                bufferText = initialText,
+                symbolPage = 0
+            )
+        }
+        refreshIntelligence(initialText)
+    }
+
+    fun onBufferChanged(newText: String) {
+        _state.update { it.copy(bufferText = newText) }
+        refreshIntelligence(newText)
+    }
+
+    fun onClipboardCopied(copiedText: String, sourcePackage: String = _state.value.activePackageName) {
+        val clean = copiedText.trim()
+        if (clean.isBlank() || _state.value.isPasswordField) return
+        hub.recordClipboardAsync(clean, sourcePackage)
+        val outcome = if (hub.settings.value.proactiveWatcherEnabled && !hub.settings.value.incognitoMode) {
+            hub.contextWatcher.evaluateCopiedAiResponse(sourcePackage, _state.value.bufferText, clean)
+        } else null
+        if (outcome != null) {
+            hub.recordNeuralRewardAsync(
+                outcome = outcome,
+                packageName = sourcePackage,
+                featureSummary = "clipboard_eval len=${clean.length}",
+                textPreview = clean
+            )
+        }
+        val watched = hub.contextWatcher.observeContext(sourcePackage, _state.value.bufferText, clean)
+        _state.update {
+            it.copy(
+                copiedClipboardLatest = clean,
+                watchedContext = watched,
+                neuralUpdateCount = hub.neuralNet.updateCount,
+                neuralBaselineReward = hub.neuralNet.baselineReward,
+                statusBanner = outcome?.let { o -> "Auto-Reward ${"%+.2f".format(o.reward)}: ${o.reason}" } ?: it.statusBanner
+            )
+        }
+    }
+
+    fun setMode(mode: PrismMode) {
+        _state.update { it.copy(activeMode = mode, showClipboardDrawer = false) }
+        val text = _state.value.bufferText
+        when (mode) {
+            PrismMode.PRISM -> runRephraseAndClarity(text)
+            PrismMode.MATH -> if (_state.value.mathInput.isBlank() && text.isNotBlank()) evaluateMath(text)
+            PrismMode.ETYMO -> analyzeEtymology(extractLastWord(text).ifBlank { "philosophy" })
+            PrismMode.RECEIPTS -> analyzeClaimsAndReceipts(text)
+            PrismMode.DISCOVER -> analyzePatterns(text)
+            PrismMode.DEV -> analyzeDevCode(_state.value.devCode)
+            else -> Unit
+        }
+    }
+
+    fun toggleMiniKeyboard() {
+        _state.update { it.copy(showMiniKeyboardInMode = !it.showMiniKeyboardInMode) }
+    }
+
+    fun toggleClipboardDrawer() {
+        _state.update { it.copy(showClipboardDrawer = !it.showClipboardDrawer) }
+    }
+
+    fun toggleShift() {
+        _state.update { it.copy(shiftMode = (it.shiftMode + 1) % 3) }
+    }
+
+    fun setSymbolPage(page: Int) {
+        _state.update { it.copy(symbolPage = page) }
+    }
+
+    fun typeCharacter(charStr: String) {
+        val st = _state.value
+        val output = if (st.shiftMode > 0 && charStr.length == 1 && charStr[0].isLetter()) {
+            charStr.uppercase()
+        } else {
+            charStr
+        }
+        pushUndoSnapshot(st.bufferText)
+        target.commitText(output)
+        val updated = st.bufferText + output
+
+        if (output == " " || output == "\n" || output in listOf(".", ",", "!", "?")) {
+            val lastWord = extractLastWord(st.bufferText)
+            if (lastWord.isNotBlank() && !st.isPasswordField) {
+                hub.recordCommittedWordAsync(lastWord, previousWord, st.activePackageName)
+                previousWord = lastWord
+            }
+            // Active /macro expansion
+            val tokens = st.bufferText.trim().split(Regex("\\s+"))
+            val lastTok = tokens.lastOrNull().orEmpty()
+            val matchingMacro = st.macros.firstOrNull { it.enabled && it.triggerAbbrev == lastTok }
+            if (matchingMacro != null && output == " ") {
+                runMacro(matchingMacro, replaceTrigger = lastTok)
+                return
+            }
+        }
+
+        val nextShift = if (st.shiftMode == 1) 0 else st.shiftMode
+        _state.update { it.copy(bufferText = updated, shiftMode = nextShift) }
+        refreshIntelligence(updated)
+    }
+
+    fun backspace() {
+        val st = _state.value
+        if (st.bufferText.isEmpty()) {
+            target.deleteCharsBeforeCursor(1)
+            return
+        }
+        pushUndoSnapshot(st.bufferText)
+        target.deleteCharsBeforeCursor(1)
+        val updated = st.bufferText.dropLast(1)
+        _state.update { it.copy(bufferText = updated) }
+        refreshIntelligence(updated)
+    }
+
+    fun pressEnter() {
+        val st = _state.value
+        if (st.watchedContext?.appCategory == AppContextCategory.AI_ASSISTANT && st.bufferText.isNotBlank()) {
+            val penalty = hub.contextWatcher.detectUserRepromptPenalty(st.activePackageName, st.bufferText)
+            if (penalty != null) {
+                hub.recordNeuralRewardAsync(penalty, st.activePackageName, "reprompt_check", st.bufferText)
+            }
+        }
+        target.sendEnterAction()
+    }
+
+    fun applySuggestion(suggestion: WordSuggestion) {
+        val st = _state.value
+        val before = st.bufferText
+        val token = currentPartialToken(before)
+        pushUndoSnapshot(before)
+        if (token.isNotEmpty()) {
+            target.deleteCharsBeforeCursor(token.length)
+        }
+        val insert = suggestion.word + " "
+        target.commitText(insert)
+        val nextText = before.dropLast(token.length) + insert
+        if (!st.isPasswordField) {
+            hub.recordCommittedWordAsync(suggestion.word, previousWord, st.activePackageName)
+            previousWord = suggestion.word
+            val outcome = hub.contextWatcher.recordUserFeedback(accepted = true, action = ProactiveAction.TYPE_PREDICT)
+            hub.recordNeuralRewardAsync(outcome, st.activePackageName, "accept_suggestion", suggestion.word)
+        }
+        _state.update {
+            it.copy(
+                bufferText = nextText,
+                neuralUpdateCount = hub.neuralNet.updateCount,
+                neuralBaselineReward = hub.neuralNet.baselineReward
+            )
+        }
+        refreshIntelligence(nextText)
+    }
+
+    fun commitTextDirect(text: String, replaceBuffer: Boolean = false) {
+        pushUndoSnapshot(_state.value.bufferText)
+        if (replaceBuffer) {
+            target.replaceAllBuffer(text)
+            _state.update { it.copy(bufferText = text) }
+        } else {
+            target.commitText(text)
+            _state.update { it.copy(bufferText = it.bufferText + text) }
+        }
+        refreshIntelligence(_state.value.bufferText)
+    }
+
+    fun undo() {
+        val prev = undoStack.removeLastOrNull() ?: return
+        redoStack.addLast(_state.value.bufferText)
+        target.replaceAllBuffer(prev)
+        _state.update { it.copy(bufferText = prev, statusBanner = "Undid edit") }
+        refreshIntelligence(prev)
+    }
+
+    fun redo() {
+        val next = redoStack.removeLastOrNull() ?: return
+        undoStack.addLast(_state.value.bufferText)
+        target.replaceAllBuffer(next)
+        _state.update { it.copy(bufferText = next, statusBanner = "Redid edit") }
+        refreshIntelligence(next)
+    }
+
+    fun refreshIntelligence(text: String) {
+        val st = _state.value
+        val token = currentPartialToken(text)
+        val prevWord = extractWordBeforePartial(text)
+        val suggestions = if (st.isPasswordField) {
+            emptyList()
+        } else if (token.isNotEmpty()) {
+            hub.trieLexicon.suggestForPrefix(token, prevWord, limit = 5)
+        } else {
+            hub.trieLexicon.predictNextWords(prevWord, limit = 5)
+        }
+
+        val watched = if (!st.isPasswordField && hub.settings.value.proactiveWatcherEnabled) {
+            hub.contextWatcher.observeContext(st.activePackageName, text, st.copiedClipboardLatest)
+        } else null
+
+        _state.update {
+            it.copy(
+                suggestions = suggestions,
+                watchedContext = watched,
+                neuralUpdateCount = hub.neuralNet.updateCount,
+                neuralBaselineReward = hub.neuralNet.baselineReward
+            )
+        }
+    }
+
+    fun triggerProactiveAction() {
+        val action = _state.value.watchedContext?.proactiveAction ?: return
+        if (!_state.value.isPasswordField) {
+            val outcome = hub.contextWatcher.recordUserFeedback(accepted = true, action = action)
+            hub.recordNeuralRewardAsync(outcome, _state.value.activePackageName, "proactive_accept", _state.value.bufferText)
+        }
+        val targetMode = PrismMode.entries.firstOrNull { it.name == action.targetMode } ?: PrismMode.PRISM
+        setMode(targetMode)
+    }
+
+    fun sendNeuralReward(reward: Double, action: ProactiveAction? = null) {
+        val targetAction = action ?: _state.value.watchedContext?.proactiveAction ?: ProactiveAction.TYPE_PREDICT
+        val outcome = hub.contextWatcher.recordUserFeedback(
+            accepted = reward >= 0.0,
+            action = targetAction,
+            explicitSignal = reward
+        )
+        hub.recordNeuralRewardAsync(outcome, _state.value.activePackageName, "manual_reward", _state.value.bufferText)
+        _state.update {
+            it.copy(
+                neuralUpdateCount = hub.neuralNet.updateCount,
+                neuralBaselineReward = hub.neuralNet.baselineReward,
+                statusBanner = "Neural updated (${if (reward >= 0) "+" else ""}${"%.1f".format(reward)}) -> ${targetAction.label}"
+            )
+        }
+    }
+
+    // --- Mode Actions ---
+    fun runRephraseAndClarity(inputText: String = _state.value.bufferText) {
+        val source = inputText.ifBlank { _state.value.copiedClipboardLatest.ifBlank { "this approach helps us solve problems quickly and clearly" } }
+        val alts = RephraseStyle.entries.map { style -> hub.rephrasingEngine.rephrase(source, style) }
+        val clarity = hub.clarityEngine.analyze(source)
+        _state.update { it.copy(rephraseAlternatives = alts, clarityReport = clarity) }
+    }
+
+    fun applyRephraseStyle(alt: RephraseAlternative) {
+        commitTextDirect(alt.output, replaceBuffer = _state.value.bufferText.isNotBlank())
+        sendNeuralReward(+0.85, ProactiveAction.PRISM_REPHRASE)
+    }
+
+    fun evaluateMath(input: String = _state.value.mathInput.ifBlank { _state.value.bufferText }) {
+        val query = input.trim().ifBlank { "d/dx(x^3 + 2*x)" }
+        val result = hub.mathEngine.analyze(query)
+        _state.update { it.copy(mathInput = query, mathResult = result) }
+    }
+
+    fun analyzeEtymology(word: String, system: String = "auto") {
+        val clean = word.trim().ifBlank { "philosophy" }
+        val entry = hub.etymoEngine.analyzeWord(clean, system)
+        _state.update { it.copy(etymoEntry = entry) }
+    }
+
+    fun compareEtymology(wordA: String, langA: String, wordB: String, langB: String) {
+        val rep = hub.etymoEngine.compareWords(wordA, langA, wordB, langB)
+        _state.update { it.copy(comparativeReport = rep) }
+    }
+
+    fun analyzeClaimsAndReceipts(inputText: String = _state.value.bufferText.ifBlank { _state.value.copiedClipboardLatest }) {
+        val text = inputText.ifBlank { "Claude Shannon formulated information entropy in 1948 to quantify message uncertainty." }
+        val claims = hub.knowledgeEngine.detectAndClassifyClaims(text)
+        val targetClaim = claims.firstOrNull()?.text ?: text
+        val localReceipts = hub.knowledgeEngine.investigateLocal(targetClaim, _state.value.knowledgeDocs)
+        _state.update { it.copy(detectedClaims = claims, receipts = localReceipts) }
+    }
+
+    fun runOnlineReceiptsSearch(query: String) {
+        if (!hub.settings.value.networkResearchEnabled) {
+            _state.update { it.copy(statusBanner = "Enable Network Research in Settings to query Wikipedia/Crossref.") }
+            return
+        }
+        _state.update { it.copy(isSearchingOnline = true) }
+        hub.scope.launch {
+            val online = hub.knowledgeEngine.investigateOnline(query)
+            _state.update { st ->
+                st.copy(
+                    isSearchingOnline = false,
+                    receipts = (st.receipts.filter { it.id != "rcpt-none" } + online).take(8),
+                    statusBanner = "Retrieved ${online.size} online reference(s)"
+                )
+            }
+        }
+    }
+
+    fun analyzePatterns(inputText: String = _state.value.bufferText) {
+        val query = inputText.ifBlank { "1, 1, 2, 3, 5, 8, 13" }
+        val detected = hub.patternEngine.analyzeInput(query)
+        _state.update { it.copy(detectedPatterns = detected) }
+    }
+
+    fun runCrossDomainCompare(elementA: String, domainA: String, elementB: String, domainB: String) {
+        val tokensA = listOf("recursive", "ratio", "growth", "spiral")
+        val tokensB = listOf("recursive", "ratio", "branching", "spiral")
+        val discovery = hub.patternEngine.compareCrossDomain(
+            elementA, domainA, tokensA, elementB, domainB, tokensB
+        )
+        hub.scope.launch { hub.persistDiscovery(discovery) }
+        _state.update { it.copy(crossDomainDiscovery = discovery) }
+    }
+
+    // --- DRAW / Procedural Visual Mode ---
+    fun updateDrawPrompt(prompt: String) {
+        _state.update { it.copy(drawPrompt = prompt) }
+    }
+
+    fun generateVisualFromPrompt(prompt: String = _state.value.drawPrompt) {
+        val doc = hub.visualNLParser.generateFromPrompt(
+            rawPrompt = prompt,
+            seed = (System.currentTimeMillis() % 10_000L),
+            discoveryNodes = _state.value.discoveryNodes,
+            discoveryEdges = _state.value.discoveryEdges
+        )
+        _state.update { it.copy(drawPrompt = prompt, visualDoc = doc, statusBanner = "Generated ${doc.category}: ${doc.title}") }
+    }
+
+    fun addFreehandStroke(pointsNorm: List<Point2D>) {
+        if (pointsNorm.size < 2) return
+        val st = _state.value
+        val doc = st.visualDoc ?: hub.visualNLParser.generateFromPrompt("canvas")
+        val prims = mutableListOf<VisualPrimitive>(
+            VisualPrimitive.FreehandPath(
+                id = "fh-${UUID.randomUUID().toString().take(6)}",
+                points = pointsNorm,
+                strokeHex = st.drawColorHex,
+                strokeWidth = st.drawStrokeWidth
+            )
+        )
+        if (st.drawSymmetryFolds > 1) {
+            val folds = st.drawSymmetryFolds
+            for (k in 1 until folds) {
+                val angle = (2.0 * Math.PI * k) / folds
+                val cosA = kotlin.math.cos(angle).toFloat()
+                val sinA = kotlin.math.sin(angle).toFloat()
+                val rotPts = pointsNorm.map { p ->
+                    val dx = p.x - 0.5f
+                    val dy = p.y - 0.5f
+                    Point2D(0.5f + dx * cosA - dy * sinA, 0.5f + dx * sinA + dy * cosA)
+                }
+                prims.add(
+                    VisualPrimitive.FreehandPath(
+                        id = "fh-sym-${k}-${UUID.randomUUID().toString().take(4)}",
+                        points = rotPts,
+                        strokeHex = st.drawColorHex,
+                        strokeWidth = st.drawStrokeWidth
+                    )
+                )
+            }
+        }
+        val firstLayer = doc.layers.firstOrNull() ?: VisualLayer("layer-1", "Sketch Layer")
+        val updatedLayer = firstLayer.copy(primitives = firstLayer.primitives + prims)
+        val updatedDoc = doc.copy(
+            layers = listOf(updatedLayer) + doc.layers.drop(1)
+        )
+        _state.update { it.copy(visualDoc = updatedDoc) }
+    }
+
+    fun updateVisualTransform(scale: Float? = null, rotationDeg: Float? = null, opacity: Float? = null, animated: Boolean? = null) {
+        val doc = _state.value.visualDoc ?: return
+        val updatedLayers = doc.layers.mapIndexed { idx, layer ->
+            if (idx == 0) {
+                layer.copy(
+                    scale = scale ?: layer.scale,
+                    rotationDeg = rotationDeg ?: layer.rotationDeg,
+                    opacity = opacity ?: layer.opacity
+                )
+            } else layer
+        }
+        _state.update {
+            it.copy(
+                visualDoc = doc.copy(
+                    layers = updatedLayers,
+                    animationEnabled = animated ?: doc.animationEnabled
+                )
+            )
+        }
+    }
+
+    fun setDrawBrush(colorHex: String? = null, width: Float? = null, symmetryFolds: Int? = null) {
+        _state.update {
+            it.copy(
+                drawColorHex = colorHex ?: it.drawColorHex,
+                drawStrokeWidth = width ?: it.drawStrokeWidth,
+                drawSymmetryFolds = symmetryFolds ?: it.drawSymmetryFolds
+            )
+        }
+    }
+
+    fun clearVisualCanvas() {
+        _state.update {
+            it.copy(
+                visualDoc = VisualDocument(
+                    id = "vis-blank-${UUID.randomUUID().toString().take(6)}",
+                    title = "Blank Procedural Canvas",
+                    category = "Sketch",
+                    promptSource = "",
+                    layers = listOf(VisualLayer("layer-1", "Main Layer", primitives = emptyList()))
+                )
+            )
+        }
+    }
+
+    fun saveAndExportVisual(format: String, insertToTarget: Boolean) {
+        val doc = _state.value.visualDoc ?: return
+        hub.scope.launch {
+            hub.saveVisualRecipe(doc)
+            val (file, uri) = hub.exportVisualArtifact(doc, format)
+            val mime = when (format.lowercase()) {
+                "svg" -> "image/svg+xml"
+                "gif" -> "image/gif"
+                "obj" -> "text/plain"
+                "json" -> "application/json"
+                else -> "image/png"
+            }
+            var inserted = false
+            if (insertToTarget && (mime == "image/png" || mime == "image/gif")) {
+                inserted = target.commitRichImage(uri, mime, doc.title)
+            }
+            if (insertToTarget && !inserted) {
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = mime
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, doc.title)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                runCatching {
+                    context.startActivity(Intent.createChooser(share, "Share ${doc.title}").apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    })
+                }
+            }
+            _state.update {
+                it.copy(
+                    exportedArtifactMessage = if (inserted) {
+                        "Inserted ${format.uppercase()} into app (${file.name})"
+                    } else {
+                        "Saved & exported ${format.uppercase()}: ${file.name}"
+                    },
+                    statusBanner = "Visual recipe saved (${format.uppercase()})"
+                )
+            }
+        }
+    }
+
+    // --- DEV Mode ---
+    fun updateDevCode(code: String) {
+        _state.update { it.copy(devCode = code) }
+    }
+
+    fun analyzeDevCode(code: String = _state.value.devCode) {
+        val staticRep = hub.devModeEngine.analyzeStatic(code)
+        _state.update { it.copy(devStaticReport = staticRep) }
+    }
+
+    fun executeDevJs(code: String = _state.value.devCode) {
+        val exec = hub.devModeEngine.executeJavaScript(code)
+        val staticRep = hub.devModeEngine.analyzeStatic(code)
+        _state.update { it.copy(devExecResult = exec, devStaticReport = staticRep) }
+    }
+
+    // --- TALK Mode ---
+    fun setVoiceFormat(fmt: String) {
+        _state.update { it.copy(voiceFormat = fmt) }
+    }
+
+    fun toggleVoiceListening() {
+        if (_state.value.isVoiceListening) {
+            hub.voiceEngine.stopListening()
+            _state.update { it.copy(isVoiceListening = false) }
+            return
+        }
+        if (!hub.voiceEngine.hasRecordAudioPermission()) {
+            _state.update { it.copy(statusBanner = "Microphone permission needed — grant RECORD_AUDIO in TALK or Hub.") }
+            return
+        }
+        _state.update { it.copy(isVoiceListening = true, voicePartial = "Listening on-device...") }
+        hub.voiceEngine.startListening(
+            allowNetworkFallback = hub.settings.value.voiceExternalUploadAllowed,
+            enrolledSpeakerName = hub.settings.value.enrolledSpeakerName,
+            enrolledPitchHz = hub.settings.value.enrolledSpeakerPitchHz,
+            onPartial = { partial -> _state.update { it.copy(voicePartial = partial) } },
+            onSegmentReady = { seg, cmd ->
+                when (cmd) {
+                    VoiceCommandResult.SWITCH_MATH -> setMode(PrismMode.MATH)
+                    VoiceCommandResult.SWITCH_DRAW -> setMode(PrismMode.DRAW)
+                    VoiceCommandResult.SWITCH_PRISM -> setMode(PrismMode.PRISM)
+                    VoiceCommandResult.SWITCH_RECEIPTS -> setMode(PrismMode.RECEIPTS)
+                    VoiceCommandResult.UNDO -> undo()
+                    VoiceCommandResult.REPHRASE_SASSY -> {
+                        val sassy = hub.rephrasingEngine.rephrase(seg.text, RephraseStyle.SASSY)
+                        commitTextDirect(sassy.output + " ")
+                    }
+                    VoiceCommandResult.NONE -> {
+                        _state.update { st -> st.copy(voiceSegments = st.voiceSegments + seg, voicePartial = "") }
+                        commitTextDirect(seg.text + " ")
+                    }
+                }
+            },
+            onError = { err -> _state.update { it.copy(isVoiceListening = false, statusBanner = err) } }
+        )
+    }
+
+    // --- AUTOMATA Mode ---
+    fun runMacro(macro: MacroEntity, replaceTrigger: String? = null) {
+        val current = if (replaceTrigger != null) {
+            _state.value.bufferText.removeSuffix(replaceTrigger).trimEnd()
+        } else {
+            _state.value.bufferText
+        }
+        val outcome = hub.automationEngine.execute(macro, current, _state.value.copiedClipboardLatest)
+        if (replaceTrigger != null) {
+            target.deleteCharsBeforeCursor(replaceTrigger.length)
+        }
+        if (outcome.ok && outcome.outputText.isNotBlank()) {
+            commitTextDirect(outcome.outputText, replaceBuffer = replaceTrigger == null && _state.value.bufferText.isNotBlank())
+        }
+        hub.scope.launch {
+            hub.logMacroRun(
+                MacroExecutionOutcomeInfo(macro.id, macro.name, current, outcome.outputText, outcome.ok)
+            )
+        }
+        _state.update { it.copy(lastMacroOutcome = outcome, statusBanner = "Macro '${macro.name}' executed") }
+    }
+
+    private fun pushUndoSnapshot(text: String) {
+        if (undoStack.lastOrNull() != text) {
+            undoStack.addLast(text)
+            if (undoStack.size > 40) undoStack.removeFirst()
+            redoStack.clear()
+        }
+    }
+
+    private fun currentPartialToken(text: String): String {
+        if (text.isEmpty()) return ""
+        val last = text.last()
+        if (last.isWhitespace() || last in setOf('.', ',', '!', '?', ';', ':', ')', ']', '}')) return ""
+        return text.takeLastWhile { it.isLetterOrDigit() || it == '\'' || it == '-' || it == '/' }
+    }
+
+    private fun extractWordBeforePartial(text: String): String {
+        val trimmed = text.dropLast(currentPartialToken(text).length).trimEnd()
+        return trimmed.takeLastWhile { it.isLetter() || it == '\'' }
+    }
+
+    private fun extractLastWord(text: String): String {
+        val trimmed = text.trimEnd { !it.isLetterOrDigit() }
+        return trimmed.takeLastWhile { it.isLetter() || it == '\'' || it == '-' }
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Prism Keys",
+  "description": "Intelligent adaptive Android keyboard, procedural visual engine, mathematical & etymological discovery system, and Echo Automata runtime operating locally without an LLM.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

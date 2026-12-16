@@ -1,0 +1,252 @@
+{
+  "baselineVerification": {
+    "generativeAddressBranch": "import/original-archive-20261020",
+    "commandsVerified": [
+      "npm run test:generative (29/29 passed)",
+      "npm run test:all (6/6 passed)",
+      "npm run verify:generative (audit.ok = true)"
+    ]
+  },
+  "files": [
+    {
+      "repository": "https://github.com/justappgrabbin/SynthAi",
+      "commitSha": "e6a1001cec9a8762b5118b1639b57a70c74509b0",
+      "originalPath": "computer/donors/recovered/synthai-r21.22-self-cultivation-graph-integrated/runtime/autoling.js",
+      "assetPath": "upstream/SynthAi/autoling.js",
+      "sha256": "706b28a2e8719f15afc3c1aa35901c03e29910f2c9def1eeb0bbcb3e8370fcd1",
+      "bytes": 27771
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/SynthAi",
+      "commitSha": "e6a1001cec9a8762b5118b1639b57a70c74509b0",
+      "originalPath": "computer/donors/recovered/synthai-r21.22-self-cultivation-graph-integrated/runtime/diseminer.js",
+      "assetPath": "upstream/SynthAi/diseminer.js",
+      "sha256": "a14057c6b29e0697398594d8febbddfff1e088017c0b2d0ceba1c3f4526b8277",
+      "bytes": 29797
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/SynthAi",
+      "commitSha": "e6a1001cec9a8762b5118b1639b57a70c74509b0",
+      "originalPath": "computer/donors/recovered/synthai-r21.22-self-cultivation-graph-integrated/UPGRADES/adapters/EnhancedAutoLing.js",
+      "assetPath": "upstream/SynthAi/EnhancedAutoLing.js",
+      "sha256": "9f78d7861957034fc4e93ff925c223d0679b6aa7a315ffae2fecffef53104a32",
+      "bytes": 5495
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/SynthAi",
+      "commitSha": "e6a1001cec9a8762b5118b1639b57a70c74509b0",
+      "originalPath": "computer/donors/recovered/synthai-r21.22-self-cultivation-graph-integrated/UPGRADES/adapters/EnhancedDiseminer.js",
+      "assetPath": "upstream/SynthAi/EnhancedDiseminer.js",
+      "sha256": "ae6c397b0303fbd4be0e1371573a0b523500bae0fcab64b254514eaa2598c819",
+      "bytes": 4186
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/SynthAi",
+      "commitSha": "e6a1001cec9a8762b5118b1639b57a70c74509b0",
+      "originalPath": "computer/donors/recovered/synthai-r21.22-self-cultivation-graph-integrated/browser/MorphicExpressionEngine.mjs",
+      "assetPath": "upstream/SynthAi/MorphicExpressionEngine.mjs",
+      "sha256": "9d0873482814b1b56a5d0ecdaba5a05bac6ecf96a1ec68f0e502da8d747534af",
+      "bytes": 2483
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/SynthAi",
+      "commitSha": "e6a1001cec9a8762b5118b1639b57a70c74509b0",
+      "originalPath": "computer/donors/recovered/synthai-r21.22-self-cultivation-graph-integrated/substrate/mesh072/core/klein_autoling_learner.mjs",
+      "assetPath": "upstream/SynthAi/klein_autoling_learner.mjs",
+      "sha256": "afe81f61ee9b660c9472c582be5d345cfa7c6f50ea8351c02402721c69207b8f",
+      "bytes": 5033
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/SynthAi",
+      "commitSha": "e6a1001cec9a8762b5118b1639b57a70c74509b0",
+      "originalPath": "computer/donors/recovered/synthai-r21.22-self-cultivation-graph-integrated/organs/legacy/LanguageContactModel.js",
+      "assetPath": "upstream/SynthAi/LanguageContactModel.js",
+      "sha256": "136d2b6950411825208d900a70c2327dc7e6b68cee976a6b867219e4679a255c",
+      "bytes": 741
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/SynthAi",
+      "commitSha": "e6a1001cec9a8762b5118b1639b57a70c74509b0",
+      "originalPath": "computer/donors/recovered/foundry-glyphs/server/evolution-engine.ts",
+      "assetPath": "upstream/SynthAi/evolution-engine.ts",
+      "sha256": "50d327b4c3d3cc63c3c0ee3ac37b3d46e259cf5726e6a93bdedb65df86f9c2b9",
+      "bytes": 12304
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/execution-spine/src/pure-synthia/engine/klein-context-runtime.js",
+      "assetPath": "upstream/GenerativeAddress/klein-context-runtime.js",
+      "sha256": "d9190fb2818b557dbe2e8c974a37fecc918b179e6eb7827dbf16dd362e560afe",
+      "bytes": 10591
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/execution-spine/src/pure-synthia/engine/klein.js",
+      "assetPath": "upstream/GenerativeAddress/klein.js",
+      "sha256": "c2d5216dc6280944ed3a89e8f4eb6b926f1f46fa90674ab72d77c5e444371551",
+      "bytes": 9689
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/execution-spine/src/pure-synthia/engine/klein-distributional.js",
+      "assetPath": "upstream/GenerativeAddress/klein-distributional.js",
+      "sha256": "5aa4b3a60b3621249156151d8cce0d7a960b5c9b08863bcc4d07c1d601a55d6b",
+      "bytes": 3819
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/execution-spine/src/pure-synthia/integration/language-contact-models.js",
+      "assetPath": "upstream/GenerativeAddress/language-contact-models.js",
+      "sha256": "3cda82d018ce4a23deba7021f0d216dc390a3c711f1d8988c819973c7ecc5242",
+      "bytes": 10790
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/execution-spine/src/pure-synthia/automata/automaton.js",
+      "assetPath": "upstream/GenerativeAddress/automaton.js",
+      "sha256": "d06f969e743ffcea97ddbc947b6ad71ae7f62628d6d19081c9ae3dd5e6cee5cc",
+      "bytes": 10173
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/execution-spine/src/pure-synthia/automata/tools/tool-05-language-contact.js",
+      "assetPath": "upstream/GenerativeAddress/tool-05-language-contact.js",
+      "sha256": "73fe011b2c6fd8b6b897eec012275e7d18f054cbc4e00d04f70867d0cbca4213",
+      "bytes": 2544
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/execution-spine/src/pure-synthia/automata/tools/tool-06-historical-monte-carlo.js",
+      "assetPath": "upstream/GenerativeAddress/tool-06-historical-monte-carlo.js",
+      "sha256": "805cb5be406abbcfb49057d83fa27c13a2e39266135b25690d07b8e3dd04c231",
+      "bytes": 3147
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/execution-spine/src/pure-synthia/automata/tools/tool-13-computational-grammar-coder.js",
+      "assetPath": "upstream/GenerativeAddress/tool-13-computational-grammar-coder.js",
+      "sha256": "ef73df165e46f3b60bbdbea9fc803c16e143b1b02ff57565c4a177c7c853387a",
+      "bytes": 8716
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/execution-spine/src/pure-synthia/automata/tools/tool-14-autoling.js",
+      "assetPath": "upstream/GenerativeAddress/tool-14-autoling.js",
+      "sha256": "7af4a523879ab8903bfc24102041ac8536a0f5555ab39a93fbd88de4d381b8dc",
+      "bytes": 18440
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/execution-spine/src/pure-synthia/automata/tools/tool-15-diseminer.js",
+      "assetPath": "upstream/GenerativeAddress/tool-15-diseminer.js",
+      "sha256": "2b87cc5c6a010f4a6979b3834438a49b69ae056aace12e43a5f030ebb8cad00c",
+      "bytes": 18605
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/execution-spine/src/pure-synthia/automata/tools/tool-16-morph-mir.js",
+      "assetPath": "upstream/GenerativeAddress/tool-16-morph-mir.js",
+      "sha256": "5663527d781ab2ea8edbf99c61aedfdde1eaba61edfe47783bcb9dac1efa285b",
+      "bytes": 29915
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/extensions/generative-address-morphology/src/engine.mjs",
+      "assetPath": "upstream/GenerativeAddress/engine.mjs",
+      "sha256": "23f487f2d87a7abe2ff8a0d4645a045f7cb8fc0265248b58970a7e70efb3815f",
+      "bytes": 2931
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/extensions/generative-address-morphology/config/channels.json",
+      "assetPath": "upstream/GenerativeAddress/channels.json",
+      "sha256": "2176bf5fc81027201b2a5476050494517a38c1947c07eb2affedc5f332978d22",
+      "bytes": 15739
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/extensions/generative-address-morphology/config/dimensions.json",
+      "assetPath": "upstream/GenerativeAddress/dimensions.json",
+      "sha256": "fec88c20ba4837e8b31dce1637e23bac7844263ded6354b5d7271e55413a8908",
+      "bytes": 584
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/src/generative-morphology-automaton.mjs",
+      "assetPath": "upstream/GenerativeAddress/generative-morphology-automaton.mjs",
+      "sha256": "5f9ca236dfdace5e8bd0a616d433f1da37cbe565c724bd49e6a571055664e3cd",
+      "bytes": 5307
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/trainable-core/donors/Pure-Synthia-v0.4.0-FINISHED-BASELINE.zip::Pure-Synthia-v0.4.0-FINISHED-BASELINE/foundry/app/src/lib/glyphParser.ts",
+      "assetPath": "upstream/GenerativeAddress/glyphParser.ts",
+      "sha256": "6d470d29e30b1113085f0a4e161b8f31ff79749d6831814258451fef2a8b169a",
+      "bytes": 3430
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Generative-address-system",
+      "commitSha": "964732d9ba3f4fe0c7a71822bce907741abbf5ac",
+      "originalPath": "Synthia-Generative-Address-Morphology-Integrated-v0.2.1-RUNNABLE/authorities/trainable-core/donors/Pure-Synthia-v0.4.0-FINISHED-BASELINE.zip::Pure-Synthia-v0.4.0-FINISHED-BASELINE/src/synthia/foundry/foundry-engine.mjs",
+      "assetPath": "upstream/GenerativeAddress/foundry-engine.mjs",
+      "sha256": "53e0b52fbea6ccce16b85f49fa4cb60432884ef5d81d9564abbdecda399d1607",
+      "bytes": 40970
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Simlish",
+      "commitSha": "239fbbd28194aa72b9f0db5800d685d492468d64",
+      "originalPath": "you-n-i-verse/vendor/klein/computational-grammar-coder.mjs",
+      "assetPath": "upstream/Simlish/computational-grammar-coder.mjs",
+      "sha256": "7b4034dda1e301061a1aaf844cc25a9d4d96a0d98ba1dba40c02abf36a567d1c",
+      "bytes": 4125
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Simlish",
+      "commitSha": "239fbbd28194aa72b9f0db5800d685d492468d64",
+      "originalPath": "you-n-i-verse/frame-morph.mjs",
+      "assetPath": "upstream/Simlish/frame-morph.mjs",
+      "sha256": "befc561b17f6c79abfec7d4da1f4a83b07b1bc9cc3fb8b6aaa9ef867f0cc33eb",
+      "bytes": 3583
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Simlish",
+      "commitSha": "239fbbd28194aa72b9f0db5800d685d492468d64",
+      "originalPath": "you-n-i-verse/photo-morph.mjs",
+      "assetPath": "upstream/Simlish/photo-morph.mjs",
+      "sha256": "9d47428d39ff2ca4f97386ba3c99f1cf51d020aeb9a49648494fe83841998af4",
+      "bytes": 8001
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Simlish",
+      "commitSha": "239fbbd28194aa72b9f0db5800d685d492468d64",
+      "originalPath": "you-n-i-verse/unified-swarm/vendor/neural/neural-formation-adapter.mjs",
+      "assetPath": "upstream/Simlish/neural-formation-adapter.mjs",
+      "sha256": "189d59fb0ff3301abacc291eb24b08b7ed2374986f47347cb2795c561bb99ec9",
+      "bytes": 2299
+    },
+    {
+      "repository": "https://github.com/justappgrabbin/Simlish",
+      "commitSha": "239fbbd28194aa72b9f0db5800d685d492468d64",
+      "originalPath": "you-n-i-verse/unified-swarm/vendor/pass05/zhouyi-structural-isomorphism.mjs",
+      "assetPath": "upstream/Simlish/zhouyi-structural-isomorphism.mjs",
+      "sha256": "770af73c807643001f513fd8ff1166fe58da15b5736c796f77f140f39bed38ed",
+      "bytes": 3472
+    }
+  ]
+}

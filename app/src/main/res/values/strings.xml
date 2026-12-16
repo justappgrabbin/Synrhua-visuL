@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Prism Keys</string>
+    <string name="ime_service_label">Prism Keys Smart Keyboard</string>
+    <string name="ime_subtitle_en">Prism Keys (English · Echo Automata)</string>
+    <string name="cd_toggle_incognito">Toggle incognito privacy mode</string>
+    <string name="cd_voice_mic">Toggle speaker-aware voice dictation</string>
+    <string name="cd_backspace">Delete character before cursor</string>
+    <string name="cd_shift">Toggle shift or caps lock</string>
+    <string name="cd_enter">Enter or submit text</string>
+    <string name="cd_undo">Undo keyboard action</string>
+    <string name="cd_redo">Redo keyboard action</string>
+    <string name="cd_insert_visual">Insert procedural visual into active app</string>
+    <string name="cd_clear_canvas">Clear drawing canvas</string>
+</resources>
