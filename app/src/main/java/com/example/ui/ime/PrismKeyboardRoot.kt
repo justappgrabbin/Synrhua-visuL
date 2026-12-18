@@ -165,12 +165,13 @@ fun PrismKeyboardRoot(
                     }
                 }
 
-                if (state.activeMode == PrismMode.TYPE) {
+                if (state.activeMode == PrismMode.TYPE && !state.isPasswordField) {
                     IconButton(onClick = { controller.setMode(PrismMode.TOOLS) },
                         modifier = Modifier.testTag("mode_tab_tools")) {
                         Icon(Icons.Filled.Apps, "Open tools", tint = palette.secondary)
                     }
                 }
+                if (!state.isPasswordField) {
                 IconButton(onClick = { controller.undo() }, modifier = Modifier.size(34.dp).testTag("kb_undo")) {
                     Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.cd_undo), tint = palette.textPrimary, modifier = Modifier.size(17.dp))
                 }
@@ -200,6 +201,7 @@ fun PrismKeyboardRoot(
                         tint = if (state.isVoiceListening) PrismEmerald else palette.textPrimary,
                         modifier = Modifier.size(17.dp)
                     )
+                }
                 }
                 if (onSwitchIme != null) {
                     IconButton(

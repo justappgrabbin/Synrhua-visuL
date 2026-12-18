@@ -80,6 +80,11 @@ class PrismKeysRobolectricTest {
         assertEquals("mat", text)
         text = ""
         session.onInputSessionStarted("com.openai.chatgpt", false, "")
+        runBlocking {
+            kotlinx.coroutines.withTimeout(5000L) {
+                while (hub.appRules.value == null) kotlinx.coroutines.delay(10)
+            }
+        }
         session.commitTextDirect("could you please explain this")
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
             .idleFor(1400, java.util.concurrent.TimeUnit.MILLISECONDS)

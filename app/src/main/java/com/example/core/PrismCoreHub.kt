@@ -53,6 +53,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -76,6 +78,7 @@ class PrismCoreHub private constructor(private val appContext: Context) {
 
     val database = PrismDatabase.getInstance(appContext)
     val dao = database.prismDao()
+    val appRules = dao.observePrivacyRules().stateIn(scope, SharingStarted.Eagerly, null)
     val preferences = PrismPreferences(appContext)
 
     // Upstream Computational Linguistics & Cognitive Engines
@@ -214,7 +217,7 @@ class PrismCoreHub private constructor(private val appContext: Context) {
         if (trimmed.isBlank()) return
         scope.launch(Dispatchers.IO) {
             val current = _settings.value
-            if (current.incognitoMode) return@launch
+            if (current.incognitoMode || dao.getPrivacyRule(sourcePackage)?.clipboardEnabled == false) return@launch
             dao.insertClipboard(
                 ClipboardItemEntity(
                     text = trimmed.take(4000),

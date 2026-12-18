@@ -131,6 +131,7 @@ fun SandboxKeyboardScreen(
             onInputSessionStarted(simulatedPackage, false, sandboxText)
         }
     }
+    DisposableEffect(controller) { onDispose { controller.dispose() } }
     val kbState by controller.state.collectAsState()
 
     val micPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

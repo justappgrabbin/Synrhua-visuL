@@ -213,7 +213,10 @@ class PrismHubViewModel(application: Application) : AndroidViewModel(application
 
     fun enrollVoiceProfile(name: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val measuredHz = hub.voiceEngine.measureMicrophonePitchHz() ?: 165f
+            val measuredHz = hub.voiceEngine.measureMicrophonePitchHz() ?: run {
+                _hubNotice.value = "No voice sample captured. Check microphone access and try again."
+                return@launch
+            }
             hub.preferences.update {
                 it.copy(
                     enrolledSpeakerName = name.ifBlank { "Primary Speaker" },

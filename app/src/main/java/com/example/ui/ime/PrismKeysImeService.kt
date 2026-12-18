@@ -271,7 +271,7 @@ class PrismKeysImeService :
     }
 
     override fun onDestroy() {
-        controller.endSession()
+        controller.dispose()
         runCatching { clipboardManager?.removePrimaryClipChangedListener(clipListener) }
         runCatching { lifecycleRegistry.currentState = Lifecycle.State.DESTROYED }
         store.clear()

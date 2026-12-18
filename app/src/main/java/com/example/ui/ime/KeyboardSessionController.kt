@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 import java.util.UUID
 
 enum class PrismMode(val label: String, val badge: String) {
@@ -143,6 +144,26 @@ class KeyboardSessionController(
 
     private val undoStack = ArrayDeque<String>()
     private val redoStack = ArrayDeque<String>()
+    private val observers = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+
+    fun dispose() {
+        endSession()
+        observers.cancel()
+    }
+
+    private fun watcherAllowed(): Boolean {
+        val st = _state.value
+        val prefs = hub.settings.value
+        return !st.isPasswordField && !prefs.incognitoMode && prefs.proactiveWatcherEnabled &&
+            hub.appRules.value?.none { it.packageName == st.activePackageName && !it.watcherEnabled } == true
+    }
+
+    private fun learningAllowed(): Boolean {
+        val st = _state.value
+        return watcherAllowed() && hub.settings.value.learningEnabled &&
+            hub.appRules.value?.none { it.packageName == st.activePackageName && !it.learningEnabled } == true
+    }
+
     private val timer = android.os.Handler(android.os.Looper.getMainLooper())
     private var pending: Runnable? = null
     private var sessionId = 0L
@@ -180,7 +201,7 @@ class KeyboardSessionController(
         if (!canSharpen() || text.length !in 12..1499) return
         val task = Runnable {
             pending = null
-            if (!canSharpen() || _state.value.bufferText != text) return@Runnable
+            if (!canSharpen() || !watcherAllowed() || _state.value.bufferText != text) return@Runnable
             val result = sharpenPrompt(text)
             if (result != text && target.replaceChecked(text, result, requireEnd = true)) {
                 pushUndoSnapshot(text)
@@ -195,37 +216,37 @@ class KeyboardSessionController(
     private var previousWord: String = ""
 
     init {
-        hub.scope.launch {
+        observers.launch {
             hub.dao.observeClipboard().collect { items ->
                 _state.update { it.copy(clipboardHistory = items) }
             }
         }
-        hub.scope.launch {
+        observers.launch {
             hub.dao.observeMacros().collect { list ->
                 _state.update { it.copy(macros = list) }
             }
         }
-        hub.scope.launch {
+        observers.launch {
             hub.dao.observeVisualRecipes().collect { recipes ->
                 _state.update { it.copy(savedRecipes = recipes) }
             }
         }
-        hub.scope.launch {
+        observers.launch {
             hub.dao.observeKnowledgeDocs().collect { docs ->
                 _state.update { it.copy(knowledgeDocs = docs) }
             }
         }
-        hub.scope.launch {
+        observers.launch {
             hub.dao.observeDiscoveryNodes().collect { nodes ->
                 _state.update { it.copy(discoveryNodes = nodes) }
             }
         }
-        hub.scope.launch {
+        observers.launch {
             hub.dao.observeDiscoveryEdges().collect { edges ->
                 _state.update { it.copy(discoveryEdges = edges) }
             }
         }
-        hub.scope.launch {
+        observers.launch {
             hub.settings.collect { prefs ->
                 val frontModes = runCatching {
                     if (prefs.pinnedFrontModesJson.isBlank()) DefaultFrontGoodies.defaultPinnedModes
@@ -269,8 +290,9 @@ class KeyboardSessionController(
     fun onClipboardCopied(copiedText: String, sourcePackage: String = _state.value.activePackageName) {
         val clean = copiedText.trim()
         if (clean.isBlank() || _state.value.isPasswordField || hub.settings.value.incognitoMode) return
+        if (hub.appRules.value?.none { it.packageName == sourcePackage && !it.clipboardEnabled } != true) return
         hub.recordClipboardAsync(clean, sourcePackage)
-        val outcome = if (hub.settings.value.proactiveWatcherEnabled && hub.settings.value.learningEnabled && hub.contextWatcher.isKnownAssistant(sourcePackage) && _state.value.bufferText.isNotBlank()) {
+        val outcome = if (learningAllowed() && hub.contextWatcher.isKnownAssistant(sourcePackage) && _state.value.bufferText.isNotBlank()) {
             hub.contextWatcher.evaluateCopiedAiResponse(sourcePackage, _state.value.bufferText, clean)
         } else null
         if (outcome != null) {
@@ -281,7 +303,7 @@ class KeyboardSessionController(
                 textPreview = clean
             )
         }
-        val watched = if (hub.settings.value.proactiveWatcherEnabled) hub.contextWatcher.observeContext(sourcePackage, _state.value.bufferText, clean) else null
+        val watched = if (watcherAllowed()) hub.contextWatcher.observeContext(sourcePackage, _state.value.bufferText, clean) else null
         _state.update {
             it.copy(
                 copiedClipboardLatest = clean,
@@ -294,6 +316,7 @@ class KeyboardSessionController(
     }
 
     fun setMode(mode: PrismMode) {
+        if (_state.value.isPasswordField && mode != PrismMode.TYPE) return
         _state.update { it.copy(activeMode = mode, showClipboardDrawer = false) }
         val text = _state.value.bufferText
         when (mode) {
@@ -330,7 +353,12 @@ class KeyboardSessionController(
         } else {
             charStr
         }
-        if (!st.isPasswordField && output == " ") {
+        if (st.isPasswordField) {
+            target.commitText(output)
+            if (st.shiftMode == 1) _state.update { it.copy(shiftMode = 0) }
+            return
+        }
+        if (output == " ") {
             val token = st.bufferText.takeLastWhile { !it.isWhitespace() }
             val macro = st.macros.firstOrNull { token.isNotEmpty() && it.enabled && it.triggerAbbrev == token }
             if (macro != null) {
@@ -374,7 +402,7 @@ class KeyboardSessionController(
     fun pressEnter() {
         cancelSharpen()
         val st = _state.value
-        if (hub.settings.value.learningEnabled && !hub.settings.value.incognitoMode && st.watchedContext?.appCategory == AppContextCategory.AI_ASSISTANT && st.bufferText.isNotBlank()) {
+        if (learningAllowed() && st.watchedContext?.appCategory == AppContextCategory.AI_ASSISTANT && st.bufferText.isNotBlank()) {
             val penalty = hub.contextWatcher.detectUserRepromptPenalty(st.activePackageName, st.bufferText)
             if (penalty != null) {
                 hub.recordNeuralRewardAsync(penalty, st.activePackageName, "reprompt_check", st.bufferText)
@@ -394,7 +422,7 @@ class KeyboardSessionController(
         val insert = suggestion.word + " "
         target.commitText(insert)
         val nextText = before.dropLast(token.length) + insert
-        if (!st.isPasswordField) {
+        if (learningAllowed()) {
             hub.recordCommittedWordAsync(suggestion.word, previousWord, st.activePackageName)
             previousWord = suggestion.word
             val outcome = hub.contextWatcher.recordUserFeedback(accepted = true, action = ProactiveAction.TYPE_PREDICT)
@@ -412,6 +440,7 @@ class KeyboardSessionController(
     }
 
     fun commitTextDirect(text: String, replaceBuffer: Boolean = false) {
+        if (_state.value.isPasswordField) return
         cancelSharpen()
         val before = _state.value.bufferText
         if (replaceBuffer && !target.replaceChecked(before, text)) return
@@ -458,7 +487,7 @@ class KeyboardSessionController(
             hub.trieLexicon.predictNextWords(prevWord, limit = 5)
         }
 
-        val watched = if (!st.isPasswordField && !hub.settings.value.incognitoMode && hub.settings.value.proactiveWatcherEnabled) {
+        val watched = if (watcherAllowed()) {
             hub.contextWatcher.observeContext(st.activePackageName, text, st.copiedClipboardLatest)
         } else null
 
@@ -474,7 +503,7 @@ class KeyboardSessionController(
 
     fun triggerProactiveAction() {
         val action = _state.value.watchedContext?.proactiveAction ?: return
-        if (!_state.value.isPasswordField) {
+        if (learningAllowed()) {
             val outcome = hub.contextWatcher.recordUserFeedback(accepted = true, action = action)
             hub.recordNeuralRewardAsync(outcome, _state.value.activePackageName, "proactive_accept", _state.value.bufferText)
         }
@@ -483,6 +512,7 @@ class KeyboardSessionController(
     }
 
     fun sendNeuralReward(reward: Double, action: ProactiveAction? = null) {
+        if (!learningAllowed()) return
         val targetAction = action ?: _state.value.watchedContext?.proactiveAction ?: ProactiveAction.TYPE_PREDICT
         val outcome = hub.contextWatcher.recordUserFeedback(
             accepted = reward >= 0.0,
@@ -539,7 +569,11 @@ class KeyboardSessionController(
     }
 
     fun analyzeClaimsAndReceipts(inputText: String = _state.value.bufferText.ifBlank { _state.value.copiedClipboardLatest }) {
-        val text = inputText.ifBlank { "Claude Shannon formulated information entropy in 1948 to quantify message uncertainty." }
+        if (inputText.isBlank()) {
+            _state.update { it.copy(detectedClaims = emptyList(), receipts = emptyList(), statusBanner = "Enter a claim first") }
+            return
+        }
+        val text = inputText
         val claims = hub.knowledgeEngine.detectAndClassifyClaims(text)
         val targetClaim = claims.firstOrNull()?.text ?: text
         val localReceipts = hub.knowledgeEngine.investigateLocal(targetClaim, _state.value.knowledgeDocs)
@@ -547,8 +581,13 @@ class KeyboardSessionController(
     }
 
     fun runOnlineReceiptsSearch(query: String) {
+        if (_state.value.isPasswordField || hub.settings.value.incognitoMode ||
+            hub.appRules.value?.none { it.packageName == _state.value.activePackageName && !it.networkResearchAllowed } != true) {
+            _state.update { it.copy(statusBanner = "Research paused by privacy settings") }
+            return
+        }
         if (!hub.settings.value.networkResearchEnabled) {
-            _state.update { it.copy(statusBanner = "Enable Network Research in Settings to query Wikipedia/Crossref.") }
+            _state.update { it.copy(statusBanner = "Enable Network Research in Settings to query Wikipedia.") }
             return
         }
         _state.update { it.copy(isSearchingOnline = true) }
@@ -565,14 +604,17 @@ class KeyboardSessionController(
     }
 
     fun analyzePatterns(inputText: String = _state.value.bufferText) {
-        val query = inputText.ifBlank { "1, 1, 2, 3, 5, 8, 13" }
+        val query = inputText
         val detected = hub.patternEngine.analyzeInput(query)
         _state.update { it.copy(detectedPatterns = detected) }
     }
 
     fun runCrossDomainCompare(elementA: String, domainA: String, elementB: String, domainB: String) {
-        val tokensA = listOf("recursive", "ratio", "growth", "spiral")
-        val tokensB = listOf("recursive", "ratio", "branching", "spiral")
+        fun terms(input: String) = input.lowercase().split(Regex("[^\\p{L}\\p{N}]+"))
+            .filter { it.isNotEmpty() }.take(48)
+        val tokensA = terms(elementA)
+        val tokensB = terms(elementB)
+        if (tokensA.isEmpty() || tokensB.isEmpty()) return
         val discovery = hub.patternEngine.compareCrossDomain(
             elementA, domainA, tokensA, elementB, domainB, tokensB
         )
@@ -846,6 +888,7 @@ class KeyboardSessionController(
     }
 
     fun toggleVoiceListening() {
+        if (_state.value.isPasswordField) return
         if (_state.value.isVoiceListening) {
             hub.voiceEngine.stopListening()
             _state.update { it.copy(isVoiceListening = false) }
@@ -898,12 +941,12 @@ class KeyboardSessionController(
         } else if (outcome.ok && outcome.outputText.isNotBlank()) {
             commitTextDirect(outcome.outputText, replaceBuffer = replaceTrigger == null && _state.value.bufferText.isNotBlank())
         }
-        hub.scope.launch {
+        if (learningAllowed()) hub.scope.launch {
             hub.logMacroRun(
                 MacroExecutionOutcomeInfo(macro.id, macro.name, current, outcome.outputText, outcome.ok)
             )
         }
-        _state.update { it.copy(lastMacroOutcome = outcome, statusBanner = "Macro '${macro.name}' executed") }
+        _state.update { it.copy(lastMacroOutcome = outcome, statusBanner = if (outcome.ok) "Macro '${macro.name}' executed" else "Macro failed") }
     }
 
     private fun pushUndoSnapshot(text: String) {
