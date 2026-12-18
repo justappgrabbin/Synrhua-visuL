@@ -211,7 +211,7 @@ fun BenchmarksAndGuideScreen(
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Honest Platform Disclosure: Background Accessibility screen scraping (BIND_ACCESSIBILITY_SERVICE) and Notification listeners are omitted to comply with Google Play Creator Program rules. Context watching operates transparently through the active IME EditorInfo + Clipboard buffer.",
+                        "HANDS → Screen controls → Accessibility. Enable Prism Keys Hands, return to a text field and tap Scan. Choose a visible control, scroll or go back. Scans are local and on demand. Close to clear results.",
                         style = MaterialTheme.typography.labelSmall,
                         color = PrismAmber
                     )

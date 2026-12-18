@@ -11,4 +11,5 @@
     <string name="cd_redo">Redo keyboard action</string>
     <string name="cd_insert_visual">Insert procedural visual into active app</string>
     <string name="cd_clear_canvas">Clear drawing canvas</string>
+    <string name="prism_hands_description">When you choose Scan in HANDS, Prism Keys reads visible labels and controls in the app you are typing in. Choose a control to activate it, scroll or go back. Screen results stay in memory only. Disable this service here at any time.</string>
 </resources>

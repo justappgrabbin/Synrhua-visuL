@@ -61,6 +61,18 @@ class PrismKeysImeService :
     override val viewModelStore: ViewModelStore get() = store
     override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
 
+    internal val handsSession = androidx.compose.runtime.mutableStateOf(0L)
+    private var handsActive = false
+
+    internal fun canUseHands(pkg: String, session: Long?): Boolean {
+        val info = currentInputEditorInfo ?: return false
+        val prefs = hub.settings.value
+        return handsActive && handsSession.value == session && info.packageName == pkg &&
+            isInputViewShown && info.inputType != InputType.TYPE_NULL &&
+            (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0 &&
+            !controller.state.value.isPasswordField && !prefs.incognitoMode && prefs.proactiveWatcherEnabled
+    }
+
     private lateinit var hub: PrismCoreHub
     private lateinit var controller: KeyboardSessionController
     private var clipboardManager: ClipboardManager? = null
@@ -212,6 +224,8 @@ class PrismKeysImeService :
         super.onStartInputView(info, restarting)
         runCatching { lifecycleRegistry.currentState = Lifecycle.State.RESUMED }
 
+        handsSession.value++
+        handsActive = true
         val pkg = info?.packageName.orEmpty()
         val variation = (info?.inputType ?: 0) and InputType.TYPE_MASK_VARIATION
         val isPassword = variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
@@ -239,6 +253,8 @@ class PrismKeysImeService :
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        handsActive = false
+        handsSession.value++
         super.onFinishInputView(finishingInput)
         runCatching { lifecycleRegistry.currentState = Lifecycle.State.CREATED }
     }

@@ -300,6 +300,11 @@ fun HandsWorkspace(
     state: KeyboardSessionUiState,
     controller: KeyboardSessionController
 ) {
+    var screen by remember(state.activePackageName, state.isPasswordField) { mutableStateOf(false) }
+    if (screen) {
+        HandsScreen(state, controller) { screen = false }
+        return
+    }
     var pasteEvalInput by remember { mutableStateOf("") }
     val w = state.watchedContext
 
@@ -311,10 +316,12 @@ fun HandsWorkspace(
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            "HANDS · Context-Aware Watcher & Experiential Neural Net (${state.neuralUpdateCount} updates)",
-            style = MaterialTheme.typography.titleSmall
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("HANDS · ${state.neuralUpdateCount} updates", Modifier.weight(1f))
+            OutlinedButton(onClick = { screen = true }, modifier = Modifier.testTag("hands_screen")) {
+                Text("Screen controls")
+            }
+        }
         Surface(
             color = CharcoalKeyCap,
             shape = RoundedCornerShape(10.dp),
