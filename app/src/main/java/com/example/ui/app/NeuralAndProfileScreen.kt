@@ -112,6 +112,12 @@ fun NeuralAndProfileScreen(
                             modifier = Modifier.testTag("switch_proactive_watcher")
                         )
                     }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Auto-sharpen AI prompts after a pause", modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall)
+                    Switch(checked = settings.autoSharpen, enabled = settings.proactiveWatcherEnabled,
+                        onCheckedChange = { value -> viewModel.updateSettings { it.copy(autoSharpen = value) } })
+                }
                     Text(
                         "Creator-Program compliant: inspects active IME field & copied AI responses without background Accessibility screen scraping.",
                         style = MaterialTheme.typography.labelSmall,

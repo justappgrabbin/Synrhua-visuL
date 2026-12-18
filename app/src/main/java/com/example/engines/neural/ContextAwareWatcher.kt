@@ -93,6 +93,8 @@ class ContextAwareWatcher(
         private val REPROMPT_CORRECTION_RE = Regex("\\b(no,|that's wrong|try again|you misunderstood|not what i meant|fix that|re-read|actually i wanted)\\b", RegexOption.IGNORE_CASE)
     }
 
+    fun isKnownAssistant(packageName: String): Boolean = packageName in AI_PACKAGES
+
     fun classifyPackage(packageName: String): AppContextCategory {
         val pkg = packageName.lowercase()
         return when {

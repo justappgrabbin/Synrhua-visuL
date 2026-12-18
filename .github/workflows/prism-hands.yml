@@ -2,7 +2,7 @@ name: Prism Hands debug APK
 on:
   workflow_dispatch:
   push:
-    branches: [feature/prism-hands-58]
+    branches: [feature/prism-hands-58, fix/prism-quiet-auto-sharpen]
 permissions:
   contents: read
 jobs:

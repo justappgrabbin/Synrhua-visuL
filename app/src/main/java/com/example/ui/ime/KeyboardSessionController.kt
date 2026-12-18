@@ -65,6 +65,11 @@ interface KeyboardTargetAdapter {
     fun getTextBeforeCursor(maxChars: Int = 2000): String
     fun commitText(text: String)
     fun replaceAllBuffer(newText: String)
+    fun replaceChecked(expected: String, replacement: String, requireEnd: Boolean = false): Boolean {
+        if (getTextBeforeCursor(expected.length + 1) != expected) return false
+        replaceAllBuffer(replacement)
+        return true
+    }
     fun deleteCharsBeforeCursor(count: Int)
     fun moveCursor(delta: Int)
     fun sendEnterAction()
@@ -138,6 +143,55 @@ class KeyboardSessionController(
 
     private val undoStack = ArrayDeque<String>()
     private val redoStack = ArrayDeque<String>()
+    private val timer = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pending: Runnable? = null
+    private var sessionId = 0L
+    private var rephraseSource: String? = null
+
+    fun cancelSharpen() {
+        pending?.let { timer.removeCallbacks(it) }
+        pending = null
+    }
+
+    fun endSession() {
+        sessionId++
+        cancelSharpen()
+        if (_state.value.isVoiceListening) hub.voiceEngine.stopListening()
+        undoStack.clear()
+        redoStack.clear()
+        previousWord = ""
+        rephraseSource = null
+        _state.update { it.copy(bufferText = "", isVoiceListening = false, voicePartial = "",
+            watchedContext = null, suggestions = emptyList(), statusBanner = "",
+            showClipboardDrawer = false, activeMode = PrismMode.TYPE, shiftMode = 0,
+            rephraseAlternatives = emptyList(), copiedClipboardLatest = "") }
+    }
+
+    private fun canSharpen(): Boolean {
+        val st = _state.value
+        val prefs = hub.settings.value
+        return !st.isPasswordField && !prefs.incognitoMode && prefs.proactiveWatcherEnabled &&
+            prefs.autoSharpen && hub.contextWatcher.isKnownAssistant(st.activePackageName) &&
+            st.activeMode in setOf(PrismMode.TYPE, PrismMode.TALK) && !st.showClipboardDrawer
+    }
+
+    private fun scheduleSharpen(text: String) {
+        cancelSharpen()
+        if (!canSharpen() || text.length !in 12..1499) return
+        val task = Runnable {
+            pending = null
+            if (!canSharpen() || _state.value.bufferText != text) return@Runnable
+            val result = sharpenPrompt(text)
+            if (result != text && target.replaceChecked(text, result, requireEnd = true)) {
+                pushUndoSnapshot(text)
+                _state.update { it.copy(bufferText = result, statusBanner = "Prompt sharpened") }
+                refreshIntelligence(result)
+            }
+        }
+        pending = task
+        timer.postDelayed(task, 1200L)
+    }
+
     private var previousWord: String = ""
 
     init {
@@ -192,6 +246,7 @@ class KeyboardSessionController(
     }
 
     fun onInputSessionStarted(packageName: String, isPassword: Boolean, initialText: String) {
+        endSession()
         _state.update {
             it.copy(
                 activePackageName = packageName.ifBlank { "com.example.sandbox" },
@@ -204,15 +259,18 @@ class KeyboardSessionController(
     }
 
     fun onBufferChanged(newText: String) {
+        cancelSharpen()
+        undoStack.clear()
+        redoStack.clear()
         _state.update { it.copy(bufferText = newText) }
         refreshIntelligence(newText)
     }
 
     fun onClipboardCopied(copiedText: String, sourcePackage: String = _state.value.activePackageName) {
         val clean = copiedText.trim()
-        if (clean.isBlank() || _state.value.isPasswordField) return
+        if (clean.isBlank() || _state.value.isPasswordField || hub.settings.value.incognitoMode) return
         hub.recordClipboardAsync(clean, sourcePackage)
-        val outcome = if (hub.settings.value.proactiveWatcherEnabled && !hub.settings.value.incognitoMode) {
+        val outcome = if (hub.settings.value.proactiveWatcherEnabled && hub.settings.value.learningEnabled && hub.contextWatcher.isKnownAssistant(sourcePackage) && _state.value.bufferText.isNotBlank()) {
             hub.contextWatcher.evaluateCopiedAiResponse(sourcePackage, _state.value.bufferText, clean)
         } else null
         if (outcome != null) {
@@ -223,7 +281,7 @@ class KeyboardSessionController(
                 textPreview = clean
             )
         }
-        val watched = hub.contextWatcher.observeContext(sourcePackage, _state.value.bufferText, clean)
+        val watched = if (hub.settings.value.proactiveWatcherEnabled) hub.contextWatcher.observeContext(sourcePackage, _state.value.bufferText, clean) else null
         _state.update {
             it.copy(
                 copiedClipboardLatest = clean,
@@ -272,6 +330,14 @@ class KeyboardSessionController(
         } else {
             charStr
         }
+        if (!st.isPasswordField && output == " ") {
+            val token = st.bufferText.takeLastWhile { !it.isWhitespace() }
+            val macro = st.macros.firstOrNull { token.isNotEmpty() && it.enabled && it.triggerAbbrev == token }
+            if (macro != null) {
+                runMacro(macro, replaceTrigger = token)
+                return
+            }
+        }
         pushUndoSnapshot(st.bufferText)
         target.commitText(output)
         val updated = st.bufferText + output
@@ -282,37 +348,33 @@ class KeyboardSessionController(
                 hub.recordCommittedWordAsync(lastWord, previousWord, st.activePackageName)
                 previousWord = lastWord
             }
-            // Active /macro expansion
-            val tokens = st.bufferText.trim().split(Regex("\\s+"))
-            val lastTok = tokens.lastOrNull().orEmpty()
-            val matchingMacro = st.macros.firstOrNull { it.enabled && it.triggerAbbrev == lastTok }
-            if (matchingMacro != null && output == " ") {
-                runMacro(matchingMacro, replaceTrigger = lastTok)
-                return
-            }
         }
 
         val nextShift = if (st.shiftMode == 1) 0 else st.shiftMode
         _state.update { it.copy(bufferText = updated, shiftMode = nextShift) }
         refreshIntelligence(updated)
+        scheduleSharpen(updated)
     }
 
     fun backspace() {
+        cancelSharpen()
         val st = _state.value
         if (st.bufferText.isEmpty()) {
             target.deleteCharsBeforeCursor(1)
             return
         }
         pushUndoSnapshot(st.bufferText)
-        target.deleteCharsBeforeCursor(1)
-        val updated = st.bufferText.dropLast(1)
+        val count = Character.charCount(st.bufferText.codePointBefore(st.bufferText.length))
+        target.deleteCharsBeforeCursor(count)
+        val updated = st.bufferText.dropLast(count)
         _state.update { it.copy(bufferText = updated) }
         refreshIntelligence(updated)
     }
 
     fun pressEnter() {
+        cancelSharpen()
         val st = _state.value
-        if (st.watchedContext?.appCategory == AppContextCategory.AI_ASSISTANT && st.bufferText.isNotBlank()) {
+        if (hub.settings.value.learningEnabled && !hub.settings.value.incognitoMode && st.watchedContext?.appCategory == AppContextCategory.AI_ASSISTANT && st.bufferText.isNotBlank()) {
             val penalty = hub.contextWatcher.detectUserRepromptPenalty(st.activePackageName, st.bufferText)
             if (penalty != null) {
                 hub.recordNeuralRewardAsync(penalty, st.activePackageName, "reprompt_check", st.bufferText)
@@ -346,32 +408,40 @@ class KeyboardSessionController(
             )
         }
         refreshIntelligence(nextText)
+        scheduleSharpen(nextText)
     }
 
     fun commitTextDirect(text: String, replaceBuffer: Boolean = false) {
-        pushUndoSnapshot(_state.value.bufferText)
+        cancelSharpen()
+        val before = _state.value.bufferText
+        if (replaceBuffer && !target.replaceChecked(before, text)) return
+        pushUndoSnapshot(before)
         if (replaceBuffer) {
-            target.replaceAllBuffer(text)
             _state.update { it.copy(bufferText = text) }
         } else {
             target.commitText(text)
             _state.update { it.copy(bufferText = it.bufferText + text) }
         }
         refreshIntelligence(_state.value.bufferText)
+        if (!replaceBuffer) scheduleSharpen(_state.value.bufferText)
     }
 
     fun undo() {
-        val prev = undoStack.removeLastOrNull() ?: return
+        cancelSharpen()
+        val prev = undoStack.lastOrNull() ?: return
+        if (!target.replaceChecked(_state.value.bufferText, prev)) return
+        undoStack.removeLast()
         redoStack.addLast(_state.value.bufferText)
-        target.replaceAllBuffer(prev)
         _state.update { it.copy(bufferText = prev, statusBanner = "Undid edit") }
         refreshIntelligence(prev)
     }
 
     fun redo() {
-        val next = redoStack.removeLastOrNull() ?: return
+        cancelSharpen()
+        val next = redoStack.lastOrNull() ?: return
+        if (!target.replaceChecked(_state.value.bufferText, next)) return
+        redoStack.removeLast()
         undoStack.addLast(_state.value.bufferText)
-        target.replaceAllBuffer(next)
         _state.update { it.copy(bufferText = next, statusBanner = "Redid edit") }
         refreshIntelligence(next)
     }
@@ -388,7 +458,7 @@ class KeyboardSessionController(
             hub.trieLexicon.predictNextWords(prevWord, limit = 5)
         }
 
-        val watched = if (!st.isPasswordField && hub.settings.value.proactiveWatcherEnabled) {
+        val watched = if (!st.isPasswordField && !hub.settings.value.incognitoMode && hub.settings.value.proactiveWatcherEnabled) {
             hub.contextWatcher.observeContext(st.activePackageName, text, st.copiedClipboardLatest)
         } else null
 
@@ -431,13 +501,22 @@ class KeyboardSessionController(
 
     // --- Mode Actions ---
     fun runRephraseAndClarity(inputText: String = _state.value.bufferText) {
-        val source = inputText.ifBlank { _state.value.copiedClipboardLatest.ifBlank { "this approach helps us solve problems quickly and clearly" } }
+        rephraseSource = inputText
+        if (inputText.isBlank() || _state.value.isPasswordField) {
+            _state.update { it.copy(rephraseAlternatives = emptyList(), statusBanner = "Type something first") }
+            return
+        }
+        val source = inputText
         val alts = RephraseStyle.entries.map { style -> hub.rephrasingEngine.rephrase(source, style) }
         val clarity = hub.clarityEngine.analyze(source)
         _state.update { it.copy(rephraseAlternatives = alts, clarityReport = clarity) }
     }
 
     fun applyRephraseStyle(alt: RephraseAlternative) {
+        if (rephraseSource != _state.value.bufferText) {
+            runRephraseAndClarity()
+            return
+        }
         commitTextDirect(alt.output, replaceBuffer = _state.value.bufferText.isNotBlank())
         sendNeuralReward(+0.85, ProactiveAction.PRISM_REPHRASE)
     }
@@ -777,12 +856,15 @@ class KeyboardSessionController(
             return
         }
         _state.update { it.copy(isVoiceListening = true, voicePartial = "Listening on-device...") }
+        val session = sessionId
         hub.voiceEngine.startListening(
             allowNetworkFallback = hub.settings.value.voiceExternalUploadAllowed,
             enrolledSpeakerName = hub.settings.value.enrolledSpeakerName,
             enrolledPitchHz = hub.settings.value.enrolledSpeakerPitchHz,
-            onPartial = { partial -> _state.update { it.copy(voicePartial = partial) } },
-            onSegmentReady = { seg, cmd ->
+            onPartial = { partial -> if (session == sessionId) _state.update { it.copy(voicePartial = partial) } },
+            onSegmentReady = segment@{ seg, cmd ->
+                if (session != sessionId) return@segment
+                _state.update { it.copy(isVoiceListening = false, voicePartial = "") }
                 when (cmd) {
                     VoiceCommandResult.SWITCH_MATH -> setMode(PrismMode.MATH)
                     VoiceCommandResult.SWITCH_DRAW -> setMode(PrismMode.DRAW)
@@ -799,7 +881,7 @@ class KeyboardSessionController(
                     }
                 }
             },
-            onError = { err -> _state.update { it.copy(isVoiceListening = false, statusBanner = err) } }
+            onError = { err -> if (session == sessionId) _state.update { it.copy(isVoiceListening = false, statusBanner = err) } }
         )
     }
 
@@ -811,10 +893,9 @@ class KeyboardSessionController(
             _state.value.bufferText
         }
         val outcome = hub.automationEngine.execute(macro, current, _state.value.copiedClipboardLatest)
-        if (replaceTrigger != null) {
-            target.deleteCharsBeforeCursor(replaceTrigger.length)
-        }
-        if (outcome.ok && outcome.outputText.isNotBlank()) {
+        if (outcome.ok && outcome.outputText.isNotBlank() && replaceTrigger != null) {
+            commitTextDirect(_state.value.bufferText.removeSuffix(replaceTrigger) + outcome.outputText, true)
+        } else if (outcome.ok && outcome.outputText.isNotBlank()) {
             commitTextDirect(outcome.outputText, replaceBuffer = replaceTrigger == null && _state.value.bufferText.isNotBlank())
         }
         hub.scope.launch {
@@ -826,6 +907,7 @@ class KeyboardSessionController(
     }
 
     private fun pushUndoSnapshot(text: String) {
+        if (_state.value.isPasswordField) return
         if (undoStack.lastOrNull() != text) {
             undoStack.addLast(text)
             if (undoStack.size > 40) undoStack.removeFirst()
@@ -849,4 +931,18 @@ class KeyboardSessionController(
         val trimmed = text.trimEnd { !it.isLetterOrDigit() }
         return trimmed.takeLastWhile { it.isLetter() || it == '\'' || it == '-' }
     }
+}
+
+/** Keep automatic edits narrower than optional tone rewrites. */
+internal fun sharpenPrompt(text: String): String {
+    if (text.length !in 12..1499 || text.trimStart().startsWith("/") ||
+        text.any { it in "\n\r\t\"“”{}[]<>" || it.code == 96 } ||
+        text.contains("://") || text.contains('@')) return text
+    val cleaned = text
+        .replace(Regex("^(?:hey[, ]+)?(?:can|could|would) you (?:please )?(?=(?:help|write|show|explain|find|check|fix|review|list|compare|build|create|give|tell|make|summarize|look)\\b)", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("\\bin order to\\b", RegexOption.IGNORE_CASE), "to")
+        .replace(Regex("\\bdue to the fact that\\b", RegexOption.IGNORE_CASE), "because")
+        .replace(Regex("\\bat this point in time\\b", RegexOption.IGNORE_CASE), "now")
+        .replace(Regex(" {2,}"), " ")
+    return if (cleaned != text) cleaned.replaceFirstChar { it.uppercase() } else text
 }

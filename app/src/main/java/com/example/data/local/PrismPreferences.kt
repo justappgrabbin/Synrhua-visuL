@@ -45,6 +45,7 @@ data class PrismSettings(
     val floatingMode: Boolean = false,
     val showNumberRow: Boolean = true,
     val proactiveWatcherEnabled: Boolean = true,
+    val autoSharpen: Boolean = true,
     val networkResearchEnabled: Boolean = false,
     val voiceExternalUploadAllowed: Boolean = false,
     val enrolledSpeakerName: String = "",
@@ -70,6 +71,7 @@ class PrismPreferences(private val context: Context) {
         val ONE_HANDED = stringPreferencesKey("one_handed_mode")
         val FLOATING = booleanPreferencesKey("floating_mode")
         val NUMBER_ROW = booleanPreferencesKey("show_number_row")
+        val SHARPEN = booleanPreferencesKey("auto_sharpen")
         val WATCHER = booleanPreferencesKey("proactive_watcher")
         val NETWORK_RESEARCH = booleanPreferencesKey("network_research")
         val VOICE_EXTERNAL = booleanPreferencesKey("voice_external")
@@ -97,6 +99,7 @@ class PrismPreferences(private val context: Context) {
             floatingMode = prefs[Keys.FLOATING] ?: false,
             showNumberRow = prefs[Keys.NUMBER_ROW] ?: true,
             proactiveWatcherEnabled = prefs[Keys.WATCHER] ?: true,
+            autoSharpen = prefs[Keys.SHARPEN] ?: true,
             networkResearchEnabled = prefs[Keys.NETWORK_RESEARCH] ?: false,
             voiceExternalUploadAllowed = prefs[Keys.VOICE_EXTERNAL] ?: false,
             enrolledSpeakerName = prefs[Keys.SPEAKER_NAME] ?: "",
@@ -125,6 +128,7 @@ class PrismPreferences(private val context: Context) {
                 floatingMode = prefs[Keys.FLOATING] ?: false,
                 showNumberRow = prefs[Keys.NUMBER_ROW] ?: true,
                 proactiveWatcherEnabled = prefs[Keys.WATCHER] ?: true,
+                autoSharpen = prefs[Keys.SHARPEN] ?: true,
                 networkResearchEnabled = prefs[Keys.NETWORK_RESEARCH] ?: false,
                 voiceExternalUploadAllowed = prefs[Keys.VOICE_EXTERNAL] ?: false,
                 enrolledSpeakerName = prefs[Keys.SPEAKER_NAME] ?: "",
@@ -149,6 +153,7 @@ class PrismPreferences(private val context: Context) {
             prefs[Keys.FLOATING] = next.floatingMode
             prefs[Keys.NUMBER_ROW] = next.showNumberRow
             prefs[Keys.WATCHER] = next.proactiveWatcherEnabled
+            prefs[Keys.SHARPEN] = next.autoSharpen
             prefs[Keys.NETWORK_RESEARCH] = next.networkResearchEnabled
             prefs[Keys.VOICE_EXTERNAL] = next.voiceExternalUploadAllowed
             prefs[Keys.SPEAKER_NAME] = next.enrolledSpeakerName

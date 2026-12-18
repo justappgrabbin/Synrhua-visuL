@@ -107,11 +107,13 @@ class VoiceEngine(private val context: Context) {
             override fun onResults(results: Bundle?) {
                 val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val raw = list?.firstOrNull().orEmpty()
-                if (raw.isBlank()) return
+                if (raw.isBlank()) { onError("No speech detected"); return }
                 val cmd = detectVoiceCommand(raw)
                 val formatted = applySpokenPunctuation(raw)
-                val pitchEstimate = estimateUtterancePitchProxy(raw)
-                val (label, confirmed) = clusterSpeaker(pitchEstimate, enrolledSpeakerName, enrolledPitchHz)
+                // A final text callback contains no verified speaker audio.
+                val pitchEstimate = 0f
+                val label = "Speaker (unconfirmed)"
+                val confirmed = false
                 onSegmentReady(
                     TranscriptSegment(
                         timestamp = timeFormat.format(Date()),
@@ -219,11 +221,4 @@ class VoiceEngine(private val context: Context) {
         else -> segments.joinToString(" ") { it.text }
     }
 
-    private fun estimateUtterancePitchProxy(text: String): Float {
-        // Fallback proxy when raw PCM frame isn't attached to SpeechRecognizer callback
-        val measured = measureMicrophonePitchHz()
-        if (measured != null) return measured
-        val hash = text.hashCode() and 0x7F
-        return 115f + (hash % 110)
-    }
 }

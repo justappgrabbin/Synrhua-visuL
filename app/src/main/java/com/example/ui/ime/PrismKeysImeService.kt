@@ -78,6 +78,7 @@ class PrismKeysImeService :
     private var clipboardManager: ClipboardManager? = null
 
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
+        if (!handsActive || !::controller.isInitialized || controller.state.value.isPasswordField || hub.settings.value.incognitoMode) return@OnPrimaryClipChangedListener
         val clip = clipboardManager?.primaryClip ?: return@OnPrimaryClipChangedListener
         val text = (0 until clip.itemCount).firstNotNullOfOrNull { idx ->
             clip.getItemAt(idx).coerceToText(this)?.toString()
@@ -97,19 +98,28 @@ class PrismKeysImeService :
         }
 
         override fun replaceAllBuffer(newText: String) {
-            val ic = currentInputConnection ?: return
-            val extracted = ic.getExtractedText(ExtractedTextRequest(), 0)
-            if (extracted != null && extracted.text != null) {
-                ic.beginBatchEdit()
-                ic.setSelection(0, extracted.text.length)
-                ic.commitText(newText, 1)
-                ic.endBatchEdit()
-            } else {
-                val before = ic.getTextBeforeCursor(2000, 0)?.length ?: 0
-                val after = ic.getTextAfterCursor(500, 0)?.length ?: 0
-                ic.beginBatchEdit()
-                ic.deleteSurroundingText(before, after)
-                ic.commitText(newText, 1)
+            replaceChecked(controller.state.value.bufferText, newText)
+        }
+
+        override fun replaceChecked(expected: String, replacement: String, requireEnd: Boolean): Boolean {
+            val ic = currentInputConnection ?: return false
+            val info = currentInputEditorInfo ?: return false
+            if (!handsActive || controller.state.value.isPasswordField ||
+                controller.state.value.activePackageName != info.packageName) return false
+            if (requireEnd && ((info.inputType and InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT ||
+                    (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0)) return false
+            ic.beginBatchEdit()
+            try {
+                val snapshot = ic.getExtractedText(ExtractedTextRequest(), 0) ?: return false
+                val value = snapshot.text?.toString() ?: return false
+                if (snapshot.startOffset != 0 || snapshot.selectionStart != expected.length ||
+                    snapshot.selectionEnd != expected.length || !value.startsWith(expected)) return false
+                if (requireEnd && (value != expected || ic.getTextAfterCursor(1, 0)?.length != 0)) return false
+                if (!ic.setSelection(0, expected.length)) return false
+                if (ic.commitText(replacement, 1)) return true
+                ic.setSelection(expected.length, expected.length)
+                return false
+            } finally {
                 ic.endBatchEdit()
             }
         }
@@ -228,10 +238,10 @@ class PrismKeysImeService :
         handsActive = true
         val pkg = info?.packageName.orEmpty()
         val variation = (info?.inputType ?: 0) and InputType.TYPE_MASK_VARIATION
-        val isPassword = variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+        val isPassword = (info?.inputType?.and(InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER &&
+            variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) || variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
             variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
-            variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-            variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
         val initialText = if (isPassword) "" else imeTargetAdapter.getTextBeforeCursor(1500)
         controller.onInputSessionStarted(pkg, isPassword, initialText)
     }
@@ -254,12 +264,14 @@ class PrismKeysImeService :
 
     override fun onFinishInputView(finishingInput: Boolean) {
         handsActive = false
+        controller.endSession()
         handsSession.value++
         super.onFinishInputView(finishingInput)
         runCatching { lifecycleRegistry.currentState = Lifecycle.State.CREATED }
     }
 
     override fun onDestroy() {
+        controller.endSession()
         runCatching { clipboardManager?.removePrimaryClipChangedListener(clipListener) }
         runCatching { lifecycleRegistry.currentState = Lifecycle.State.DESTROYED }
         store.clear()

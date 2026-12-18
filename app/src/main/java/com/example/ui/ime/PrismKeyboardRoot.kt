@@ -105,6 +105,7 @@ fun PrismKeyboardRoot(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (state.activeMode != PrismMode.TYPE) {
                     // Proactive Neural Action Chip
                     state.watchedContext?.let { watched ->
                         if (settings.proactiveWatcherEnabled && !state.isPasswordField) {
@@ -130,6 +131,7 @@ fun PrismKeyboardRoot(
                                 }
                             }
                         }
+                    }
                     }
 
                     // Adaptive Word Prediction Chips
@@ -163,9 +165,16 @@ fun PrismKeyboardRoot(
                     }
                 }
 
+                if (state.activeMode == PrismMode.TYPE) {
+                    IconButton(onClick = { controller.setMode(PrismMode.TOOLS) },
+                        modifier = Modifier.testTag("mode_tab_tools")) {
+                        Icon(Icons.Filled.Apps, "Open tools", tint = palette.secondary)
+                    }
+                }
                 IconButton(onClick = { controller.undo() }, modifier = Modifier.size(34.dp).testTag("kb_undo")) {
                     Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.cd_undo), tint = palette.textPrimary, modifier = Modifier.size(17.dp))
                 }
+                if (state.activeMode == PrismMode.TOOLS) {
                 IconButton(onClick = { controller.redo() }, modifier = Modifier.size(34.dp).testTag("kb_redo")) {
                     Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.cd_redo), tint = palette.textPrimary, modifier = Modifier.size(17.dp))
                 }
@@ -179,6 +188,7 @@ fun PrismKeyboardRoot(
                         tint = if (settings.incognitoMode) PrismAmber else palette.textSecondary,
                         modifier = Modifier.size(17.dp)
                     )
+                }
                 }
                 IconButton(
                     onClick = { controller.setMode(PrismMode.TALK); controller.toggleVoiceListening() },
@@ -205,7 +215,7 @@ fun PrismKeyboardRoot(
                     }
                 }
             }
-
+            if (state.activeMode != PrismMode.TYPE) {
             // 2. Gboard-Style Front Strip: Page 2 Grid + Pinned Main Goodies + Saved Word Goodies
             val pinnedModes = state.pinnedFrontModes
                 .mapNotNull { name -> PrismMode.entries.firstOrNull { it.name == name } }
@@ -247,7 +257,7 @@ fun PrismKeyboardRoot(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            "Page 2",
+                            "Tools",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (toolsSelected) palette.onPrimary else palette.secondary
@@ -332,9 +342,10 @@ fun PrismKeyboardRoot(
                     }
                 }
             }
+            }
 
             // Optional brief status banner (reward updates, exports, theme switches)
-            if (state.statusBanner.isNotBlank()) {
+            if (state.statusBanner.isNotBlank() && state.activeMode != PrismMode.TYPE) {
                 Text(
                     state.statusBanner,
                     fontSize = 10.sp,

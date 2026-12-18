@@ -75,7 +75,21 @@ class PrismKeysRobolectricTest {
         assertEquals("mat", text)
         assertFalse(session.state.value.isPasswordField)
 
+        session.commitTextDirect("😀")
+        session.backspace()
+        assertEquals("mat", text)
+        text = ""
+        session.onInputSessionStarted("com.openai.chatgpt", false, "")
+        session.commitTextDirect("could you please explain this")
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+            .idleFor(1400, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals("Explain this", text)
+        session.undo()
+        assertEquals("could you please explain this", text)
+        text = ""
         session.onInputSessionStarted("com.bank.app", isPassword = true, initialText = "")
+        session.undo()
+        assertEquals("", text)
         assertTrue(session.state.value.isPasswordField)
         assertTrue(session.state.value.suggestions.isEmpty())
     }

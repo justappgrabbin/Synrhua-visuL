@@ -197,4 +197,12 @@ class PrismEnginesUnitTest {
         assertTrue(out.ok)
         assertTrue(out.outputText.contains("12"))
     }
+    @org.junit.Test
+    fun automaticPromptRules() {
+        fun edit(s: String) = com.example.ui.ime.sharpenPrompt(s)
+        org.junit.Assert.assertEquals("Explain this to help me", edit("could you please explain this in order to help me"))
+        for (original in listOf("I just want the keyboard", "https://example.com/in order to", "/write in order to", "fix this\nin order to", "could you please explain this".repeat(70))) {
+            org.junit.Assert.assertEquals(original, edit(original))
+        }
+    }
 }
