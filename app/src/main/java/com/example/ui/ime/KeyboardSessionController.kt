@@ -6,12 +6,16 @@ import android.net.Uri
 import com.example.core.MacroExecutionOutcomeInfo
 import com.example.core.PrismCoreHub
 import com.example.data.local.ClipboardItemEntity
+import com.example.data.local.DefaultFrontGoodies
 import com.example.data.local.DiscoveryEdgeEntity
 import com.example.data.local.DiscoveryNodeEntity
 import com.example.data.local.KnowledgeDocEntity
 import com.example.data.local.MacroEntity
+import com.example.data.local.SavedWordGoodie
 import com.example.data.local.VisualRecipeEntity
 import com.example.engines.automation.MacroExecutionOutcome
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import com.example.engines.dev.CodeExecutionResult
 import com.example.engines.dev.StaticAnalysisReport
 import com.example.engines.etymo.ComparativeReport
@@ -43,6 +47,7 @@ import java.util.UUID
 
 enum class PrismMode(val label: String, val badge: String) {
     TYPE("TYPE", "Keys"),
+    EMOJI("EMOJI", "Glyphs"),
     DRAW("DRAW", "Visual"),
     PRISM("PRISM", "Style"),
     MATH("MATH", "Calc"),
@@ -52,7 +57,8 @@ enum class PrismMode(val label: String, val badge: String) {
     DEV("DEV", "Code"),
     TALK("TALK", "Voice"),
     AUTOMATA("AUTOMATA", "Macro"),
-    HANDS("HANDS", "Watch")
+    HANDS("HANDS", "Watch"),
+    TOOLS("TOOLS", "Page 2")
 }
 
 interface KeyboardTargetAdapter {
@@ -112,7 +118,10 @@ data class KeyboardSessionUiState(
     val voiceFormat: String = "dialogue",
     val macros: List<MacroEntity> = emptyList(),
     val lastMacroOutcome: MacroExecutionOutcome? = null,
-    val exportedArtifactMessage: String = ""
+    val exportedArtifactMessage: String = "",
+    val pinnedFrontModes: List<String> = DefaultFrontGoodies.defaultPinnedModes,
+    val savedWordGoodies: List<SavedWordGoodie> = DefaultFrontGoodies.defaultSavedWordGoodies,
+    val recentGlyphs: List<String> = listOf("◈", "✦", "✧", "⟁", "☽", "∑", "π", "→", "✨", "💜", "🔥", "🚀")
 )
 
 class KeyboardSessionController(
@@ -160,6 +169,24 @@ class KeyboardSessionController(
         hub.scope.launch {
             hub.dao.observeDiscoveryEdges().collect { edges ->
                 _state.update { it.copy(discoveryEdges = edges) }
+            }
+        }
+        hub.scope.launch {
+            hub.settings.collect { prefs ->
+                val frontModes = runCatching {
+                    if (prefs.pinnedFrontModesJson.isBlank()) DefaultFrontGoodies.defaultPinnedModes
+                    else Json.decodeFromString<List<String>>(prefs.pinnedFrontModesJson)
+                }.getOrDefault(DefaultFrontGoodies.defaultPinnedModes)
+                val goodies = runCatching {
+                    if (prefs.savedGoodiesJson.isBlank()) DefaultFrontGoodies.defaultSavedWordGoodies
+                    else Json.decodeFromString<List<SavedWordGoodie>>(prefs.savedGoodiesJson)
+                }.getOrDefault(DefaultFrontGoodies.defaultSavedWordGoodies)
+                _state.update {
+                    it.copy(
+                        pinnedFrontModes = frontModes.ifEmpty { DefaultFrontGoodies.defaultPinnedModes },
+                        savedWordGoodies = goodies
+                    )
+                }
             }
         }
     }
@@ -559,6 +586,107 @@ class KeyboardSessionController(
                 drawSymmetryFolds = symmetryFolds ?: it.drawSymmetryFolds
             )
         }
+    }
+
+    fun launchDrawActivity(prompt: String, symmetryFolds: Int = 1, animate: Boolean = false) {
+        val doc = hub.visualNLParser.generateFromPrompt(
+            rawPrompt = prompt,
+            seed = System.currentTimeMillis() % 10000L,
+            discoveryNodes = _state.value.discoveryNodes,
+            discoveryEdges = _state.value.discoveryEdges
+        ).copy(animationEnabled = animate)
+        _state.update {
+            it.copy(
+                activeMode = PrismMode.DRAW,
+                drawPrompt = prompt,
+                drawSymmetryFolds = symmetryFolds,
+                visualDoc = doc,
+                statusBanner = "DRAW Activity: ${doc.title}"
+            )
+        }
+    }
+
+    fun insertEmojiOrGlyph(glyph: String) {
+        commitTextDirect(glyph, replaceBuffer = false)
+        _state.update { st ->
+            val updated = (listOf(glyph) + st.recentGlyphs.filterNot { it == glyph }).take(16)
+            st.copy(recentGlyphs = updated)
+        }
+    }
+
+    fun togglePinFrontMode(modeName: String) {
+        if (modeName == PrismMode.TYPE.name) return
+        val current = _state.value.pinnedFrontModes.toMutableList()
+        if (modeName in current) {
+            current.remove(modeName)
+        } else {
+            current.add(modeName)
+        }
+        val encoded = Json.encodeToString(current)
+        _state.update { it.copy(pinnedFrontModes = current) }
+        hub.scope.launch {
+            hub.preferences.update { prefs -> prefs.copy(pinnedFrontModesJson = encoded) }
+        }
+    }
+
+    fun saveWordGoodie(label: String, textToInsert: String, pinToFront: Boolean = true) {
+        val cleanText = textToInsert.ifBlank { label }.trim()
+        if (cleanText.isBlank()) return
+        val cleanLabel = label.ifBlank { cleanText.take(12) }.trim()
+        val entry = SavedWordGoodie(
+            id = "wg-${UUID.randomUUID().toString().take(8)}",
+            label = cleanLabel,
+            textToInsert = if (cleanText.endsWith(" ")) cleanText else "$cleanText ",
+            pinnedToFront = pinToFront
+        )
+        val updated = listOf(entry) + _state.value.savedWordGoodies
+        val encoded = Json.encodeToString(updated)
+        _state.update {
+            it.copy(
+                savedWordGoodies = updated,
+                statusBanner = "Saved goodie '${entry.label}'${if (pinToFront) " to front bar" else ""}"
+            )
+        }
+        hub.scope.launch {
+            hub.preferences.update { prefs -> prefs.copy(savedGoodiesJson = encoded) }
+        }
+    }
+
+    fun togglePinWordGoodie(id: String) {
+        val updated = _state.value.savedWordGoodies.map {
+            if (it.id == id) it.copy(pinnedToFront = !it.pinnedToFront) else it
+        }
+        val encoded = Json.encodeToString(updated)
+        _state.update { it.copy(savedWordGoodies = updated) }
+        hub.scope.launch {
+            hub.preferences.update { prefs -> prefs.copy(savedGoodiesJson = encoded) }
+        }
+    }
+
+    fun deleteWordGoodie(id: String) {
+        val updated = _state.value.savedWordGoodies.filterNot { it.id == id }
+        val encoded = Json.encodeToString(updated)
+        _state.update { it.copy(savedWordGoodies = updated) }
+        hub.scope.launch {
+            hub.preferences.update { prefs -> prefs.copy(savedGoodiesJson = encoded) }
+        }
+    }
+
+    fun insertWordGoodie(goodie: SavedWordGoodie) {
+        commitTextDirect(goodie.textToInsert, replaceBuffer = false)
+    }
+
+    fun selectThemePreset(presetId: String) {
+        val preset = com.example.ui.theme.PrismAccentPreset.fromId(presetId)
+        hub.scope.launch {
+            hub.preferences.update {
+                it.copy(
+                    accentPresetId = preset.id,
+                    darkTheme = !preset.palette.isLight
+                )
+            }
+        }
+        _state.update { it.copy(statusBanner = "Theme: ${preset.label}") }
     }
 
     fun clearVisualCanvas() {

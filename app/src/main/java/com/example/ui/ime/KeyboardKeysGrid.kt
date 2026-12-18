@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.KeyboardCapslock
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Icon
@@ -50,11 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.local.ClipboardItemEntity
-import com.example.ui.theme.CharcoalElevated
-import com.example.ui.theme.CharcoalKeyAction
-import com.example.ui.theme.CharcoalKeyCap
-import com.example.ui.theme.OutlineSubtle
-import com.example.ui.theme.PrismCyan
+import com.example.ui.theme.PrismThemeTokens
 
 @Composable
 fun KeyboardKeysGrid(
@@ -68,8 +65,10 @@ fun KeyboardKeysGrid(
     onShift: () -> Unit,
     onSymbolPage: (Int) -> Unit,
     onCursorMove: (Int) -> Unit,
-    onVoiceClick: () -> Unit
+    onVoiceClick: () -> Unit,
+    onEmojiClick: () -> Unit = {}
 ) {
+    val palette = PrismThemeTokens.palette
     val rowHeight = (44f * keyHeightScale.coerceIn(0.8f, 1.3f)).dp
     val haptics = LocalHapticFeedback.current
     val doHaptic = {
@@ -125,7 +124,7 @@ fun KeyboardKeysGrid(
                         Icon(
                             imageVector = Icons.Filled.KeyboardCapslock,
                             contentDescription = stringResource(R.string.cd_shift),
-                            tint = if (state.shiftMode == 2) PrismCyan else MaterialTheme.colorScheme.onSurface,
+                            tint = if (state.shiftMode == 2) palette.primary else palette.textPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -158,7 +157,7 @@ fun KeyboardKeysGrid(
                         modifier = Modifier.weight(1.3f).height(rowHeight).testTag("key_math_page"),
                         onClick = { doHaptic(); onSymbolPage(2) }
                     ) {
-                        Text("∑λ", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = PrismCyan)
+                        Text("∑λ", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.secondary)
                     }
                     listOf("*", "\"", "'", ":", ";", "!", "?").forEach { sym ->
                         KeyCapButton(sym, Modifier.weight(1f).height(rowHeight)) { doHaptic(); onChar(sym) }
@@ -215,16 +214,28 @@ fun KeyboardKeysGrid(
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
+            ActionKeyButton(
+                modifier = Modifier.weight(0.95f).height(rowHeight).testTag("key_emoji_glyphs"),
+                onClick = { doHaptic(); onEmojiClick() }
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.EmojiEmotions,
+                    contentDescription = "Open emoji and glyphs",
+                    tint = palette.secondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
             KeyCapButton(
                 label = ",",
-                modifier = Modifier.weight(0.85f).height(rowHeight).testTag("key_comma"),
+                modifier = Modifier.weight(0.75f).height(rowHeight).testTag("key_comma"),
                 onClick = { doHaptic(); onChar(",") }
             )
             Surface(
                 modifier = Modifier
-                    .weight(3.8f)
+                    .weight(3.2f)
                     .height(rowHeight)
                     .clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, palette.outline.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
                     .testTag("key_space")
                     .pointerInput(Unit) {
                         detectHorizontalDragGestures(
@@ -242,16 +253,16 @@ fun KeyboardKeysGrid(
                         )
                     }
                     .clickable { doHaptic(); onChar(" ") },
-                color = CharcoalKeyCap,
+                color = palette.keyCapBg,
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Filled.Language, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Icon(Icons.Filled.Language, contentDescription = null, modifier = Modifier.size(13.dp), tint = palette.textSecondary)
                         Text(
-                            text = if (state.isPasswordField) "Secure Field" else "Prism Keys · slide cursor",
+                            text = if (state.isPasswordField) "Secure Field" else "Prism Keys",
                             fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = palette.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -260,7 +271,7 @@ fun KeyboardKeysGrid(
             }
             KeyCapButton(
                 label = ".",
-                modifier = Modifier.weight(0.85f).height(rowHeight).testTag("key_period"),
+                modifier = Modifier.weight(0.75f).height(rowHeight).testTag("key_period"),
                 onClick = { doHaptic(); onChar(".") }
             )
             ActionKeyButton(
@@ -271,7 +282,7 @@ fun KeyboardKeysGrid(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardReturn,
                     contentDescription = stringResource(R.string.cd_enter),
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    tint = palette.onPrimary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -309,11 +320,13 @@ private fun KeyCapButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val palette = PrismThemeTokens.palette
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
+            .border(0.75.dp, palette.outline.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
             .combinedClickable(onClick = onClick),
-        color = CharcoalKeyCap,
+        color = palette.keyCapBg,
         shape = RoundedCornerShape(8.dp),
         tonalElevation = 1.dp
     ) {
@@ -322,7 +335,7 @@ private fun KeyCapButton(
                 text = label,
                 fontSize = if (label.length > 2) 13.sp else 17.sp,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = palette.textPrimary
             )
         }
     }
@@ -335,11 +348,12 @@ private fun ActionKeyButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    val palette = PrismThemeTokens.palette
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
-        color = if (highlighted) MaterialTheme.colorScheme.primary else CharcoalKeyAction,
+        color = if (highlighted) palette.primary else palette.keyActionBg,
         shape = RoundedCornerShape(8.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -355,11 +369,12 @@ fun ClipboardDrawerPanel(
     onEvaluateAi: (String) -> Unit,
     onClose: () -> Unit
 ) {
+    val palette = PrismThemeTokens.palette
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .height(220.dp)
-            .background(CharcoalElevated)
+            .background(palette.elevatedBg)
             .padding(10.dp)
     ) {
         Row(
@@ -368,12 +383,12 @@ fun ClipboardDrawerPanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Filled.ContentPaste, null, tint = PrismCyan, modifier = Modifier.size(16.dp))
-                Text("Clipboard & AI Watcher Buffer", style = MaterialTheme.typography.titleSmall)
+                Icon(Icons.Filled.ContentPaste, null, tint = palette.secondary, modifier = Modifier.size(16.dp))
+                Text("Clipboard & AI Watcher Buffer", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
             }
             Text(
                 "Close",
-                color = MaterialTheme.colorScheme.primary,
+                color = palette.primary,
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
                     .clickable(onClick = onClose)
@@ -384,7 +399,7 @@ fun ClipboardDrawerPanel(
         Spacer(Modifier.height(6.dp))
         if (items.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text("No clipboard entries yet. Copy text from ChatGPT or any app.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("No clipboard entries yet. Copy text from ChatGPT or any app.", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
             }
         } else {
             LazyColumn(
@@ -397,8 +412,8 @@ fun ClipboardDrawerPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .border(1.dp, OutlineSubtle, RoundedCornerShape(10.dp))
-                            .background(CharcoalKeyCap)
+                            .border(1.dp, palette.outline, RoundedCornerShape(10.dp))
+                            .background(palette.keyCapBg)
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -411,17 +426,18 @@ fun ClipboardDrawerPanel(
                                 clip.text,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.textPrimary
                             )
                             Text(
                                 clip.sourcePackage.ifBlank { "clipboard" },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = palette.textSecondary
                             )
                         }
                         Spacer(Modifier.width(8.dp))
                         Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = palette.primaryContainer,
                             shape = RoundedCornerShape(6.dp),
                             modifier = Modifier
                                 .clickable { onEvaluateAi(clip.text) }
@@ -430,7 +446,7 @@ fun ClipboardDrawerPanel(
                             Text(
                                 "Eval",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = PrismCyan,
+                                color = palette.secondary,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                             )
                         }

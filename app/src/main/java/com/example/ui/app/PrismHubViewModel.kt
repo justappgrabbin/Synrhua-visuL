@@ -108,6 +108,10 @@ class PrismHubViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun showInputMethodPicker() {
+        refreshImeStatus()
+        if (!_imeStatus.value.isEnabledInSystem) {
+            _hubNotice.value = "First tap '1. Enable IME' and flip the toggle switch ON for Prism Keys Smart Keyboard."
+        }
         val ctx = getApplication<Application>()
         ctx.getSystemService<InputMethodManager>()?.showInputMethodPicker()
     }

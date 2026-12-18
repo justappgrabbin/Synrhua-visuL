@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,34 +54,83 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.engines.visual.Point2D
-import com.example.ui.theme.CharcoalElevated
-import com.example.ui.theme.CharcoalVoid
-import com.example.ui.theme.OutlineSubtle
+import com.example.ui.theme.PrismThemeTokens
 import kotlinx.coroutines.delay
+
+private data class DrawActivity(
+    val title: String,
+    val prompt: String,
+    val symmetryFolds: Int = 1,
+    val animate: Boolean = false
+)
+
+private enum class DrawActivityCategory(val label: String, val activities: List<DrawActivity>) {
+    FREEHAND(
+        "Freehand & Mirror",
+        listOf(
+            DrawActivity("Freehand Canvas", "freehand sketch", symmetryFolds = 1),
+            DrawActivity("4x Mandala Mirror", "freehand mandala", symmetryFolds = 4),
+            DrawActivity("6x Crystal Mirror", "freehand crystal", symmetryFolds = 6),
+            DrawActivity("8x Kaleidoscope", "8x kaleidoscope animated", symmetryFolds = 8, animate = true)
+        )
+    ),
+    SACRED(
+        "Sacred & Cosmic",
+        listOf(
+            DrawActivity("Hex Prism", "hexagonal prism geometry", symmetryFolds = 6),
+            DrawActivity("Flower of Life", "flower of life #FF6EC7 animated", symmetryFolds = 6, animate = true),
+            DrawActivity("Golden Spiral", "golden spiral particle animated", symmetryFolds = 1, animate = true),
+            DrawActivity("Metatron Web", "metatron sacred #00E5C4", symmetryFolds = 6),
+            DrawActivity("Orbital Swarm", "particle orbit animated", symmetryFolds = 1, animate = true)
+        )
+    ),
+    FRACTALS(
+        "Fractals & Automata",
+        listOf(
+            DrawActivity("Fractal Fern", "fractal fern #39FF14 animated", symmetryFolds = 1, animate = true),
+            DrawActivity("Sierpinski", "sierpinski fractal #9D7BFF", symmetryFolds = 1),
+            DrawActivity("Koch Crystal", "koch fractal #38BDF8", symmetryFolds = 1),
+            DrawActivity("Dragon Curve", "dragon fractal #FF1F8F", symmetryFolds = 1),
+            DrawActivity("Cellular Rule 90", "cellular automaton rule 90 animated", symmetryFolds = 1, animate = true)
+        )
+    ),
+    MATH_DIAGRAMS(
+        "Math & Diagrams",
+        listOf(
+            DrawActivity("Sine/Cos Wave", "plot sin(x)+cos(2*x) animated", symmetryFolds = 1, animate = true),
+            DrawActivity("Flowchart", "flowchart Idea -> Parse -> Verify -> Emit", symmetryFolds = 1),
+            DrawActivity("Etymology Tree", "etymology philosophy", symmetryFolds = 1),
+            DrawActivity("Knowledge Web", "knowledge discovery graph", symmetryFolds = 1),
+            DrawActivity("Data Bar Chart", "chart 18, 34, 27, 45, 31", symmetryFolds = 1)
+        )
+    ),
+    MODELS_3D(
+        "3D & Textures",
+        listOf(
+            DrawActivity("3D Parametric Cube", "3d cube #38BDF8", symmetryFolds = 1, animate = true),
+            DrawActivity("3D Torus", "3d torus #FF1F8F", symmetryFolds = 1, animate = true),
+            DrawActivity("3D Helix", "3d helix #00E5C4", symmetryFolds = 1, animate = true),
+            DrawActivity("Hex Tessellation", "tessellation hex symmetry", symmetryFolds = 6),
+            DrawActivity("Procedural Terrain", "procedural noise terrain", symmetryFolds = 1)
+        )
+    )
+}
 
 @Composable
 fun DrawCanvasWorkspace(
     state: KeyboardSessionUiState,
     controller: KeyboardSessionController
 ) {
-    val presets = listOf(
-        "hexagonal prism",
-        "fractal tree fern",
-        "sine wave y = sin(x) + cos(2*x)",
-        "flowchart Input -> Parse -> Verify -> Emit",
-        "etymology philosophy",
-        "neural knowledge graph",
-        "tessellation symmetry",
-        "particle orbit animated",
-        "3d parametric cube"
-    )
-    val palette = listOf("#8B5CF6", "#38BDF8", "#C084FC", "#10B981", "#F59E0B", "#F43F5E", "#F4F0FA")
+    val paletteColors = PrismThemeTokens.palette
+    val brushPalette = listOf("#9D7BFF", "#FF1F8F", "#00E5C4", "#39FF14", "#38BDF8", "#F59E0B", "#FFF8F0")
 
+    var selectedCategory by remember { mutableStateOf(DrawActivityCategory.FREEHAND) }
     var timeSec by remember { mutableFloatStateOf(0f) }
     val doc = state.visualDoc
     LaunchedEffect(doc?.animationEnabled, doc?.id) {
@@ -98,16 +148,70 @@ fun DrawCanvasWorkspace(
         doc?.let { controller.hub.visualRenderer.renderBitmap(it, timeSec = timeSec, widthOverride = 480, heightOverride = 280) }
     }
 
-    var canvasSize by remember { androidx.compose.runtime.mutableStateOf(IntSize.Zero) }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     val activeStroke = remember { mutableStateListOf<Point2D>() }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CharcoalElevated)
+            .background(paletteColors.elevatedBg)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        // Activity category selector strip
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            DrawActivityCategory.entries.forEach { cat ->
+                val active = selectedCategory == cat
+                Surface(
+                    color = if (active) paletteColors.primary else paletteColors.keyCapBg,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .border(1.dp, if (active) paletteColors.primary else paletteColors.outline, RoundedCornerShape(10.dp))
+                        .clickable { selectedCategory = cat }
+                        .testTag("draw_cat_${cat.name.lowercase()}")
+                ) {
+                    Text(
+                        cat.label,
+                        fontSize = 10.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) paletteColors.onPrimary else paletteColors.textPrimary,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                    )
+                }
+            }
+        }
+
+        // Activities in selected category
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            selectedCategory.activities.forEachIndexed { idx, act ->
+                Surface(
+                    color = paletteColors.keyActionBg,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .border(1.dp, paletteColors.outline, RoundedCornerShape(14.dp))
+                        .clickable { controller.launchDrawActivity(act.prompt, act.symmetryFolds, act.animate) }
+                        .testTag("draw_activity_${selectedCategory.name.lowercase()}_$idx")
+                ) {
+                    Text(
+                        act.title,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = paletteColors.textPrimary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
         // Prompt generator row
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -118,7 +222,7 @@ fun DrawCanvasWorkspace(
                 value = state.drawPrompt,
                 onValueChange = controller::updateDrawPrompt,
                 singleLine = true,
-                placeholder = { Text("Describe shape, plot, tree, or L-system...", fontSize = 12.sp) },
+                placeholder = { Text("Describe shape, plot, mandala, L-system...", fontSize = 11.sp) },
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
@@ -126,35 +230,12 @@ fun DrawCanvasWorkspace(
             )
             Button(
                 onClick = { controller.generateVisualFromPrompt(state.drawPrompt) },
+                colors = ButtonDefaults.buttonColors(containerColor = paletteColors.primary),
                 modifier = Modifier.height(48.dp).testTag("draw_generate_button")
             ) {
-                Icon(Icons.Filled.AutoAwesome, null, Modifier.size(16.dp))
+                Icon(Icons.Filled.AutoAwesome, null, tint = paletteColors.onPrimary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Gen", fontSize = 12.sp)
-            }
-        }
-
-        // Preset chips
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            presets.forEach { preset ->
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .border(1.dp, OutlineSubtle, RoundedCornerShape(14.dp))
-                        .clickable { controller.generateVisualFromPrompt(preset) }
-                ) {
-                    Text(
-                        preset,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
+                Text("Gen", fontSize = 12.sp, color = paletteColors.onPrimary)
             }
         }
 
@@ -162,10 +243,10 @@ fun DrawCanvasWorkspace(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(170.dp)
+                .height(155.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(CharcoalVoid)
-                .border(1.dp, OutlineSubtle, RoundedCornerShape(12.dp))
+                .background(paletteColors.voidBg)
+                .border(1.dp, paletteColors.outline, RoundedCornerShape(12.dp))
                 .onSizeChanged { canvasSize = it }
                 .pointerInput(state.drawColorHex, state.drawSymmetryFolds, doc?.id) {
                     detectDragGestures(
@@ -210,9 +291,9 @@ fun DrawCanvasWorkspace(
             }
             if (doc != null) {
                 Text(
-                    "${doc.category} · ${doc.layers.sumOf { it.primitives.size }} primitives",
+                    "${doc.category} · ${state.drawSymmetryFolds}x mirror · ${doc.layers.sumOf { it.primitives.size }} prims",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = paletteColors.textSecondary,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(6.dp)
@@ -220,23 +301,23 @@ fun DrawCanvasWorkspace(
             }
         }
 
-        // Color palette + symmetry + animation + layer transform
+        // Color palette + symmetry + animation + clear
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                palette.forEach { hex ->
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                brushPalette.forEach { hex ->
                     val parsed = Color(android.graphics.Color.parseColor(hex))
                     Box(
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(22.dp)
                             .clip(CircleShape)
                             .background(parsed)
                             .border(
                                 width = if (state.drawColorHex == hex) 2.5.dp else 1.dp,
-                                color = if (state.drawColorHex == hex) Color.White else OutlineSubtle,
+                                color = if (state.drawColorHex == hex) paletteColors.textPrimary else paletteColors.outline,
                                 shape = CircleShape
                             )
                             .clickable { controller.setDrawBrush(colorHex = hex) }
@@ -244,35 +325,35 @@ fun DrawCanvasWorkspace(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf(1, 4, 6).forEach { folds ->
+                listOf(1, 4, 6, 8).forEach { folds ->
                     Surface(
-                        color = if (state.drawSymmetryFolds == folds) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        color = if (state.drawSymmetryFolds == folds) paletteColors.primary else paletteColors.keyCapBg,
                         shape = RoundedCornerShape(6.dp),
                         modifier = Modifier.clickable { controller.setDrawBrush(symmetryFolds = folds) }
                     ) {
                         Text(
                             "${folds}x",
-                            fontSize = 11.sp,
-                            color = if (state.drawSymmetryFolds == folds) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                            fontSize = 10.sp,
+                            color = if (state.drawSymmetryFolds == folds) paletteColors.onPrimary else paletteColors.textPrimary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
                         )
                     }
                 }
                 IconButton(
-                    onClick = { controller.updateVisualTransform(animated = !(doc?.animationEnabled ?: false)) },
-                    modifier = Modifier.size(36.dp)
+                    onClick = { controller.updateVisualTransform(animated = !(doc?.animationEnabled ?: false)) }
                 ) {
                     Icon(
                         if (doc?.animationEnabled == true) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                         contentDescription = "Toggle animation",
+                        tint = paletteColors.textPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
                 IconButton(
                     onClick = { controller.clearVisualCanvas() },
-                    modifier = Modifier.size(36.dp).testTag("draw_clear_button")
+                    modifier = Modifier.testTag("draw_clear_button")
                 ) {
-                    Icon(Icons.Filled.Clear, stringResource(R.string.cd_clear_canvas), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.Clear, stringResource(R.string.cd_clear_canvas), tint = paletteColors.textPrimary, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -283,7 +364,7 @@ fun DrawCanvasWorkspace(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Rotate ${currentRot.toInt()}°", style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(68.dp))
+            Text("Rotate ${currentRot.toInt()}°", style = MaterialTheme.typography.labelSmall, color = paletteColors.textSecondary, modifier = Modifier.width(68.dp))
             Slider(
                 value = currentRot,
                 onValueChange = { controller.updateVisualTransform(rotationDeg = it) },
@@ -301,10 +382,10 @@ fun DrawCanvasWorkspace(
         ) {
             Button(
                 onClick = { controller.saveAndExportVisual("png", insertToTarget = true) },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                colors = ButtonDefaults.buttonColors(containerColor = paletteColors.primary),
                 modifier = Modifier.height(40.dp).testTag("draw_insert_png")
             ) {
-                Text("Insert PNG", fontSize = 11.sp)
+                Text("Insert PNG", fontSize = 11.sp, color = paletteColors.onPrimary)
             }
             OutlinedButton(
                 onClick = { controller.saveAndExportVisual("gif", insertToTarget = true) },
@@ -334,8 +415,7 @@ fun DrawCanvasWorkspace(
             }
         }
         if (state.exportedArtifactMessage.isNotBlank()) {
-            Text(state.exportedArtifactMessage, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+            Text(state.exportedArtifactMessage, style = MaterialTheme.typography.labelSmall, color = paletteColors.secondary)
         }
     }
 }
-

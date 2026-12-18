@@ -30,8 +30,13 @@ class PrismKeysRobolectricTest {
     fun `PrismKeysImeService inflates Compose keyboard view and detects password fields`() {
         val controller = Robolectric.buildService(PrismKeysImeService::class.java)
         val service = controller.create().get()
+        assertFalse("IME must never force fullscreen extract mode", service.onEvaluateFullscreenMode())
         val inputView = service.onCreateInputView()
         assertNotNull("IME must return ComposeView from onCreateInputView", inputView)
+        assertEquals(
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            inputView.layoutParams?.height
+        )
 
         val chatGptInfo = EditorInfo().apply {
             packageName = "com.openai.chatgpt"
@@ -97,5 +102,46 @@ class PrismKeysRobolectricTest {
         val activity = actController.get()
         assertNotNull(activity)
         actController.pause().stop().destroy()
+    }
+
+    @Test
+    fun `all 5 requested themes, glyph insertion, saved word goodies, front customization, and DRAW activities work`() {
+        assertEquals(5, com.example.ui.theme.PrismAccentPreset.entries.size)
+        assertTrue(com.example.ui.theme.PrismAccentPreset.fromId("celestial").palette.isLight.not())
+        assertTrue(com.example.ui.theme.PrismAccentPreset.fromId("siren_pink").palette.isLight.not())
+        assertTrue(com.example.ui.theme.PrismAccentPreset.fromId("echo_teal").palette.isLight.not())
+        assertTrue(com.example.ui.theme.PrismAccentPreset.fromId("lavender_prime").palette.isLight)
+        assertTrue(com.example.ui.theme.PrismAccentPreset.fromId("venom_green").palette.isLight.not())
+
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val hub = PrismCoreHub.getInstance(context)
+        var text = ""
+        val adapter = object : KeyboardTargetAdapter {
+            override fun getTextBeforeCursor(maxChars: Int): String = text
+            override fun commitText(t: String) { text += t }
+            override fun replaceAllBuffer(newText: String) { text = newText }
+            override fun deleteCharsBeforeCursor(count: Int) { text = text.dropLast(count) }
+            override fun moveCursor(delta: Int) {}
+            override fun sendEnterAction() { text += "\n" }
+            override fun commitRichImage(uri: android.net.Uri, mimeType: String, description: String): Boolean = false
+        }
+
+        val session = KeyboardSessionController(context, hub, adapter)
+        session.insertEmojiOrGlyph("◈")
+        assertTrue(text.contains("◈"))
+
+        session.saveWordGoodie("StarMsg", "✧ Hello Cosmic ✦", pinToFront = true)
+        val saved = session.state.value.savedWordGoodies.firstOrNull { it.label == "StarMsg" }
+        assertNotNull(saved)
+        session.insertWordGoodie(saved!!)
+        assertTrue(text.contains("✧ Hello Cosmic ✦"))
+
+        session.togglePinFrontMode("ETYMO")
+        assertTrue("ETYMO" in session.state.value.pinnedFrontModes)
+
+        session.launchDrawActivity("8x kaleidoscope animated", symmetryFolds = 8, animate = true)
+        assertEquals(com.example.ui.ime.PrismMode.DRAW, session.state.value.activeMode)
+        assertEquals(8, session.state.value.drawSymmetryFolds)
+        assertTrue(session.state.value.visualDoc?.animationEnabled == true)
     }
 }

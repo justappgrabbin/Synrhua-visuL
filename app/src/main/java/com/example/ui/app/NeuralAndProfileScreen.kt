@@ -48,19 +48,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.CharcoalElevated
-import com.example.ui.theme.CharcoalKeyCap
-import com.example.ui.theme.OutlineSubtle
 import com.example.ui.theme.PrismAccentPreset
-import com.example.ui.theme.PrismCyan
 import com.example.ui.theme.PrismEmerald
 import com.example.ui.theme.PrismRose
+import com.example.ui.theme.PrismThemeTokens
 
 @Composable
 fun NeuralAndProfileScreen(
     viewModel: PrismHubViewModel,
     modifier: Modifier = Modifier
 ) {
+    val palette = PrismThemeTokens.palette
     val settings by viewModel.settings.collectAsState()
     val words by viewModel.personalWords.collectAsState()
     val experiences by viewModel.neuralExperiences.collectAsState()
@@ -80,16 +78,16 @@ fun NeuralAndProfileScreen(
         item {
             Text("Neural Watcher, Language & Privacy", style = MaterialTheme.typography.titleLarge)
             if (notice.isNotBlank()) {
-                Text(notice, style = MaterialTheme.typography.labelMedium, color = PrismCyan)
+                Text(notice, style = MaterialTheme.typography.labelMedium, color = palette.secondary)
             }
         }
 
         // Experiential Neural Net Card
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = CharcoalElevated),
+                colors = CardDefaults.cardColors(containerColor = palette.elevatedBg),
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().border(1.dp, OutlineSubtle, RoundedCornerShape(16.dp))
+                modifier = Modifier.fillMaxWidth().border(1.dp, palette.outline, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -98,7 +96,7 @@ fun NeuralAndProfileScreen(
                             Text(
                                 "Updates: ${viewModel.hub.neuralNet.updateCount} · Baseline Reward: ${"%+.2f".format(viewModel.hub.neuralNet.baselineReward)}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = PrismCyan
+                                color = palette.secondary
                             )
                         }
                         OutlinedButton(
@@ -126,31 +124,43 @@ fun NeuralAndProfileScreen(
         // Theme, Ergonomics & Keyboard Customization
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = CharcoalElevated),
+                colors = CardDefaults.cardColors(containerColor = palette.elevatedBg),
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().border(1.dp, OutlineSubtle, RoundedCornerShape(16.dp))
+                modifier = Modifier.fillMaxWidth().border(1.dp, palette.outline, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Appearance & Ergonomics", style = MaterialTheme.typography.titleSmall)
+                    Text("5 Keyboard & Hub Themes", style = MaterialTheme.typography.titleSmall)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PrismAccentPreset.entries.forEach { preset ->
-                            val selected = settings.accentPresetId == preset.id
+                            val selected = PrismAccentPreset.fromId(settings.accentPresetId) == preset
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(12.dp))
-                                    .border(1.5.dp, if (selected) preset.primary else OutlineSubtle, RoundedCornerShape(12.dp))
-                                    .clickable { viewModel.updateSettings { it.copy(accentPresetId = preset.id) } }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    .background(if (selected) preset.palette.primaryContainer else MaterialTheme.colorScheme.surface)
+                                    .border(1.5.dp, if (selected) preset.primary else palette.outline, RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        viewModel.updateSettings {
+                                            it.copy(
+                                                accentPresetId = preset.id,
+                                                darkTheme = !preset.palette.isLight
+                                            )
+                                        }
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 7.dp)
+                                    .testTag("hub_theme_${preset.id}"),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Box(Modifier.size(16.dp).clip(CircleShape).background(preset.primary))
-                                Text(preset.label, fontSize = 11.sp)
+                                Box(Modifier.size(16.dp).clip(CircleShape).background(preset.primary).border(1.dp, preset.secondary, CircleShape))
+                                Column {
+                                    Text(preset.label, fontSize = 11.sp)
+                                    Text(preset.subtitle, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                         }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Dark Charcoal Theme", style = MaterialTheme.typography.bodySmall)
+                        Text("Dark Surface Mode", style = MaterialTheme.typography.bodySmall)
                         Switch(settings.darkTheme, { d -> viewModel.updateSettings { it.copy(darkTheme = d) } })
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -170,7 +180,7 @@ fun NeuralAndProfileScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("none" to "Full Width", "left" to "Left Hand", "right" to "Right Hand").forEach { (id, label) ->
                             Surface(
-                                color = if (settings.oneHandedMode == id) MaterialTheme.colorScheme.primary else CharcoalKeyCap,
+                                color = if (settings.oneHandedMode == id) MaterialTheme.colorScheme.primary else palette.keyCapBg,
                                 shape = RoundedCornerShape(8.dp),
                                 modifier = Modifier.clickable { viewModel.updateSettings { it.copy(oneHandedMode = id) } }
                             ) {
@@ -190,9 +200,9 @@ fun NeuralAndProfileScreen(
         // Privacy & Network Consent
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = CharcoalElevated),
+                colors = CardDefaults.cardColors(containerColor = palette.elevatedBg),
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().border(1.dp, OutlineSubtle, RoundedCornerShape(16.dp))
+                modifier = Modifier.fillMaxWidth().border(1.dp, palette.outline, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Privacy, Permissions & Per-App Controls", style = MaterialTheme.typography.titleSmall)
@@ -217,7 +227,7 @@ fun NeuralAndProfileScreen(
                         Text(
                             "• ${rule.packageName}: learn=${rule.learningEnabled}, watch=${rule.watcherEnabled}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = PrismCyan
+                            color = palette.secondary
                         )
                     }
                     Button(
@@ -234,9 +244,9 @@ fun NeuralAndProfileScreen(
         // Speaker Voice Enrollment + AUTOLING Rule Lab
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = CharcoalElevated),
+                colors = CardDefaults.cardColors(containerColor = palette.elevatedBg),
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().border(1.dp, OutlineSubtle, RoundedCornerShape(16.dp))
+                modifier = Modifier.fillMaxWidth().border(1.dp, palette.outline, RoundedCornerShape(16.dp))
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Speaker Voice Profile & AUTOLING Induction", style = MaterialTheme.typography.titleSmall)
@@ -268,10 +278,10 @@ fun NeuralAndProfileScreen(
             Text("Recent Neural Experiences (${experiences.size})", style = MaterialTheme.typography.titleMedium)
         }
         items(experiences.take(10), key = { it.id }) { exp ->
-            Surface(color = CharcoalKeyCap, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = palette.keyCapBg, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("${exp.chosenAction} (${exp.packageName})", style = MaterialTheme.typography.labelMedium, color = PrismCyan)
+                        Text("${exp.chosenAction} (${exp.packageName})", style = MaterialTheme.typography.labelMedium, color = palette.secondary)
                         Text(exp.reason, style = MaterialTheme.typography.bodySmall)
                     }
                     Text(
@@ -292,7 +302,7 @@ fun NeuralAndProfileScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .background(CharcoalKeyCap)
+                    .background(palette.keyCapBg)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically

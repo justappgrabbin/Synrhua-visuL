@@ -8,10 +8,17 @@ import android.net.Uri
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.ExtractedTextRequest
+import android.view.inputmethod.InputMethodManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.inputmethod.EditorInfoCompat
@@ -31,6 +38,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.core.PrismCoreHub
 import com.example.ui.theme.PrismAccentPreset
 import com.example.ui.theme.PrismKeysTheme
+import com.example.ui.theme.PrismThemeTokens
 import kotlinx.coroutines.launch
 
 /**
@@ -137,11 +145,22 @@ class PrismKeysImeService :
     override fun onCreate() {
         super.onCreate()
         savedStateController.performRestore(null)
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        runCatching { lifecycleRegistry.currentState = Lifecycle.State.CREATED }
         hub = PrismCoreHub.getInstance(this)
         controller = KeyboardSessionController(this, hub, imeTargetAdapter)
         clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         runCatching { clipboardManager?.addPrimaryClipChangedListener(clipListener) }
+    }
+
+    /**
+     * Never switch into Android's fullscreen extract-text mode; always stay
+     * docked at the bottom of the screen over the target app.
+     */
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
+    private fun switchKeyboardOrShowPicker() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.showInputMethodPicker()
     }
 
     override fun onCreateInputView(): View {
@@ -151,6 +170,10 @@ class PrismKeysImeService :
             decor.setViewTreeSavedStateRegistryOwner(this)
         }
         return ComposeView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
             setViewTreeLifecycleOwner(this@PrismKeysImeService)
             setViewTreeViewModelStoreOwner(this@PrismKeysImeService)
             setViewTreeSavedStateRegistryOwner(this@PrismKeysImeService)
@@ -162,16 +185,24 @@ class PrismKeysImeService :
                     accentPreset = PrismAccentPreset.fromId(settings.accentPresetId),
                     darkTheme = settings.darkTheme
                 ) {
-                    PrismKeyboardRoot(
-                        state = uiState,
-                        settings = settings,
-                        controller = controller,
-                        onToggleIncognito = {
-                            hub.scope.launch {
-                                hub.preferences.update { it.copy(incognitoMode = !it.incognitoMode) }
-                            }
-                        }
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(PrismThemeTokens.palette.surfaceBg)
+                            .navigationBarsPadding()
+                    ) {
+                        PrismKeyboardRoot(
+                            state = uiState,
+                            settings = settings,
+                            controller = controller,
+                            onToggleIncognito = {
+                                hub.scope.launch {
+                                    hub.preferences.update { it.copy(incognitoMode = !it.incognitoMode) }
+                                }
+                            },
+                            onSwitchIme = ::switchKeyboardOrShowPicker
+                        )
+                    }
                 }
             }
         }
@@ -179,8 +210,7 @@ class PrismKeysImeService :
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        runCatching { lifecycleRegistry.currentState = Lifecycle.State.RESUMED }
 
         val pkg = info?.packageName.orEmpty()
         val variation = (info?.inputType ?: 0) and InputType.TYPE_MASK_VARIATION
@@ -210,13 +240,12 @@ class PrismKeysImeService :
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+        runCatching { lifecycleRegistry.currentState = Lifecycle.State.CREATED }
     }
 
     override fun onDestroy() {
         runCatching { clipboardManager?.removePrimaryClipChangedListener(clipListener) }
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+        runCatching { lifecycleRegistry.currentState = Lifecycle.State.DESTROYED }
         store.clear()
         super.onDestroy()
     }

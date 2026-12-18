@@ -33,6 +33,60 @@ class VisualNLParser(
         val secondaryHex = if (primaryHex == "#38BDF8") "#C084FC" else "#38BDF8"
         val animated = "animat" in lower || "spin" in lower || "rotat" in lower || "orbit" in lower || "wave" in lower
 
+        // 0. Blank Freehand / Sketch Canvas
+        if ("freehand" in lower || "sketch" in lower || "blank" in lower) {
+            return VisualDocument(
+                id = id,
+                title = "Freehand Sketch Canvas",
+                category = "Freehand & Mirror",
+                promptSource = prompt,
+                seed = seed,
+                layers = listOf(VisualLayer("layer-1", "Sketch Layer", primitives = emptyList())),
+                animationEnabled = false
+            )
+        }
+
+        // 0b. Sacred Mandala / Kaleidoscope / Flower of Life / Spiral
+        if ("mandala" in lower || "kaleidoscope" in lower || "flower" in lower || "metatron" in lower || "spiral" in lower) {
+            val rings = when {
+                "8" in lower || "kaleidoscope" in lower -> 8
+                "6" in lower || "flower" in lower || "metatron" in lower -> 6
+                else -> 5
+            }
+            val prims = mutableListOf<VisualPrimitive>(
+                VisualPrimitive.PolygonShape(
+                    id = "sacred-outer",
+                    radius = 0.38f,
+                    sides = rings,
+                    strokeHex = primaryHex,
+                    fillHex = "#228B5CF6",
+                    symmetryCopies = rings,
+                    animateRotateSpeed = if (animated) 32f else 0f
+                ),
+                VisualPrimitive.LogoGlyph(
+                    id = "sacred-core",
+                    seed = seed + rings,
+                    symmetryAxes = rings,
+                    rings = 3,
+                    primaryHex = secondaryHex,
+                    secondaryHex = primaryHex
+                )
+            )
+            if ("spiral" in lower || "kaleidoscope" in lower) {
+                prims.add(
+                    VisualPrimitive.ParticleField(
+                        id = "sacred-particles",
+                        count = 42,
+                        seed = seed,
+                        primaryHex = secondaryHex,
+                        secondaryHex = primaryHex,
+                        animateOrbit = animated
+                    )
+                )
+            }
+            return doc(id, "Sacred Geometry ($rings-Fold)", "Sacred & Cosmic", prompt, seed, animated, prims)
+        }
+
         // 1. Flowchart / directed arrow pipeline: "a -> b -> c"
         if ("->" in prompt || "flowchart" in lower) {
             val steps = prompt.removePrefix("flowchart").split(Regex("->|=>|,"))
@@ -109,8 +163,12 @@ class VisualNLParser(
         }
 
         // 6. Fractals / L-Systems
-        if ("fractal" in lower || "l-system" in lower || "sierpinski" in lower || "koch" in lower || "dragon" in lower || "tree" in lower) {
+        if ("fractal" in lower || "l-system" in lower || "sierpinski" in lower || "koch" in lower || "dragon" in lower || "tree" in lower || "fern" in lower) {
             val prim = when {
+                "fern" in lower || "tree" in lower -> VisualPrimitive.LSystemFractal(
+                    "lsys-fern", axiom = "X", rules = mapOf("X" to "F+[[X]-X]-F[-FX]+X", "F" to "FF"),
+                    iterations = 4, angleDeg = 25f, stepLength = 0.018f, startX = 0.48f, startY = 0.90f, strokeHex = secondaryHex, animateWave = animated
+                )
                 "sierpinski" in lower -> VisualPrimitive.LSystemFractal(
                     "lsys-sierp", axiom = "F-G-G", rules = mapOf("F" to "F-G+F+G-F", "G" to "GG"),
                     iterations = 4, angleDeg = 120f, stepLength = 0.032f, startX = 0.25f, startY = 0.80f, strokeHex = secondaryHex, animateWave = animated
@@ -228,13 +286,16 @@ class VisualNLParser(
         return doc("morphic-${spec.activeGate}", "$title (${spec.mode})", "Morphic Projection", "MorphicExpressionEngine gate ${spec.activeGate}", spec.activeGate.toLong(), true, prims, true)
     }
 
-    private fun extractColorHex(lower: String): String? = when {
-        "cyan" in lower || "blue" in lower -> "#38BDF8"
-        "emerald" in lower || "green" in lower || "teal" in lower -> "#10B981"
-        "amber" in lower || "gold" in lower || "orange" in lower -> "#F59E0B"
-        "rose" in lower || "red" in lower || "pink" in lower -> "#F43F5E"
-        "mauve" in lower || "violet" in lower || "purple" in lower -> "#C084FC"
-        else -> null
+    private fun extractColorHex(lower: String): String? {
+        Regex("#[0-9a-fA-F]{6}").find(lower)?.value?.let { return it.uppercase() }
+        return when {
+            "cyan" in lower || "blue" in lower -> "#38BDF8"
+            "emerald" in lower || "venom" in lower || "green" in lower || "teal" in lower -> "#00E5C4"
+            "amber" in lower || "gold" in lower || "orange" in lower -> "#F59E0B"
+            "rose" in lower || "red" in lower || "pink" in lower || "siren" in lower -> "#FF1F8F"
+            "mauve" in lower || "violet" in lower || "purple" in lower || "lavender" in lower -> "#9D7BFF"
+            else -> null
+        }
     }
 
     private fun doc(

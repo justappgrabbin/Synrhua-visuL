@@ -6,6 +6,9 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -17,60 +20,103 @@ val PrismShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
+val LocalPrismKeyboardPalette = staticCompositionLocalOf { PrismAccentPreset.CELESTIAL.palette }
+
+object PrismThemeTokens {
+    val palette: PrismKeyboardPalette
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalPrismKeyboardPalette.current
+}
+
 @Composable
 fun PrismKeysTheme(
-    accentPreset: PrismAccentPreset = PrismAccentPreset.ULTRAVIOLET,
-    darkTheme: Boolean = true,
+    accentPreset: PrismAccentPreset = PrismAccentPreset.CELESTIAL,
+    darkTheme: Boolean = !accentPreset.palette.isLight,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) {
+    val effectivePalette = if (!accentPreset.palette.isLight && !darkTheme) {
+        accentPreset.palette.copy(
+            voidBg = Color(0xFFFBF8FF),
+            surfaceBg = Color(0xFFF3EEFC),
+            elevatedBg = Color(0xFFEAE2F8),
+            keyCapBg = Color(0xFFFFFFFF),
+            keyActionBg = Color(0xFFE2D8F3),
+            primaryContainer = Color(0xFFE7DCFF),
+            onPrimary = Color.White,
+            textPrimary = Color(0xFF1A132B),
+            textSecondary = Color(0xFF564A72),
+            outline = Color(0xFFCEC1E6),
+            isLight = true
+        )
+    } else {
+        accentPreset.palette
+    }
+
+    val colorScheme = if (!effectivePalette.isLight) {
         darkColorScheme(
-            primary = accentPreset.primary,
-            onPrimary = Color(0xFF0E0A18),
-            primaryContainer = UltravioletDeep,
-            onPrimaryContainer = TextPrimary,
-            secondary = accentPreset.secondary,
-            onSecondary = Color(0xFF140D20),
-            secondaryContainer = CharcoalElevated,
-            onSecondaryContainer = MauveSoft,
-            tertiary = accentPreset.tertiary,
-            onTertiary = Color(0xFF06151E),
-            background = CharcoalVoid,
-            onBackground = TextPrimary,
-            surface = CharcoalSurface,
-            onSurface = TextPrimary,
-            surfaceVariant = CharcoalElevated,
-            onSurfaceVariant = TextSecondary,
-            surfaceContainerLowest = CharcoalVoid,
-            surfaceContainerLow = CharcoalSurface,
-            surfaceContainer = CharcoalElevated,
-            surfaceContainerHigh = CharcoalKeyCap,
-            surfaceContainerHighest = CharcoalKeyAction,
-            outline = OutlineSubtle,
-            outlineVariant = Color(0xFF28203B),
+            primary = effectivePalette.primary,
+            onPrimary = effectivePalette.onPrimary,
+            primaryContainer = effectivePalette.primaryContainer,
+            onPrimaryContainer = effectivePalette.textPrimary,
+            secondary = effectivePalette.secondary,
+            onSecondary = effectivePalette.voidBg,
+            secondaryContainer = effectivePalette.elevatedBg,
+            onSecondaryContainer = effectivePalette.textPrimary,
+            tertiary = effectivePalette.tertiary,
+            onTertiary = effectivePalette.voidBg,
+            background = effectivePalette.voidBg,
+            onBackground = effectivePalette.textPrimary,
+            surface = effectivePalette.surfaceBg,
+            onSurface = effectivePalette.textPrimary,
+            surfaceVariant = effectivePalette.elevatedBg,
+            onSurfaceVariant = effectivePalette.textSecondary,
+            surfaceContainerLowest = effectivePalette.voidBg,
+            surfaceContainerLow = effectivePalette.surfaceBg,
+            surfaceContainer = effectivePalette.elevatedBg,
+            surfaceContainerHigh = effectivePalette.keyCapBg,
+            surfaceContainerHighest = effectivePalette.keyActionBg,
+            outline = effectivePalette.outline,
+            outlineVariant = effectivePalette.outline.copy(alpha = 0.6f),
             error = PrismRose,
             onError = Color.White
         )
     } else {
         lightColorScheme(
-            primary = accentPreset.primary,
-            onPrimary = Color.White,
-            secondary = accentPreset.secondary,
-            tertiary = accentPreset.tertiary,
-            background = Color(0xFFF8F5FC),
-            onBackground = Color(0xFF151022),
-            surface = Color(0xFFFFFFFF),
-            onSurface = Color(0xFF151022),
-            surfaceVariant = Color(0xFFEDE7F6),
-            onSurfaceVariant = Color(0xFF4A3E63),
-            outline = Color(0xFFD0C4E4)
+            primary = effectivePalette.primary,
+            onPrimary = effectivePalette.onPrimary,
+            primaryContainer = effectivePalette.primaryContainer,
+            onPrimaryContainer = effectivePalette.textPrimary,
+            secondary = effectivePalette.secondary,
+            onSecondary = Color.White,
+            secondaryContainer = effectivePalette.keyActionBg,
+            onSecondaryContainer = effectivePalette.textPrimary,
+            tertiary = effectivePalette.tertiary,
+            onTertiary = Color.White,
+            background = effectivePalette.voidBg,
+            onBackground = effectivePalette.textPrimary,
+            surface = effectivePalette.surfaceBg,
+            onSurface = effectivePalette.textPrimary,
+            surfaceVariant = effectivePalette.elevatedBg,
+            onSurfaceVariant = effectivePalette.textSecondary,
+            surfaceContainerLowest = effectivePalette.voidBg,
+            surfaceContainerLow = effectivePalette.surfaceBg,
+            surfaceContainer = effectivePalette.elevatedBg,
+            surfaceContainerHigh = effectivePalette.keyCapBg,
+            surfaceContainerHighest = effectivePalette.keyActionBg,
+            outline = effectivePalette.outline,
+            outlineVariant = effectivePalette.outline.copy(alpha = 0.55f),
+            error = PrismRose,
+            onError = Color.White
         )
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = PrismTypography,
-        shapes = PrismShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalPrismKeyboardPalette provides effectivePalette) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = PrismTypography,
+            shapes = PrismShapes,
+            content = content
+        )
+    }
 }

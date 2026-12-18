@@ -8,11 +8,30 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
 
 private val Context.prismDataStore by preferencesDataStore(name = "prism_keys_prefs")
 
+@Serializable
+data class SavedWordGoodie(
+    val id: String,
+    val label: String,
+    val textToInsert: String,
+    val pinnedToFront: Boolean = true
+)
+
+object DefaultFrontGoodies {
+    val defaultPinnedModes: List<String> = listOf("TYPE", "EMOJI", "DRAW", "PRISM", "MATH", "TALK")
+
+    val defaultSavedWordGoodies: List<SavedWordGoodie> = listOf(
+        SavedWordGoodie("wg-verify", "Verify ◈", "Verify step-by-step and cite sources: ", pinnedToFront = true),
+        SavedWordGoodie("wg-glyph", "✧Prism✦", "✧ Prism Keys ✦ ", pinnedToFront = true),
+        SavedWordGoodie("wg-signoff", "Best ☽", "Best regards, ", pinnedToFront = false)
+    )
+}
+
 data class PrismSettings(
-    val accentPresetId: String = "ultraviolet",
+    val accentPresetId: String = "celestial",
     val darkTheme: Boolean = true,
     val keyHeightScale: Float = 1.0f,
     val keyboardHeightDp: Float = 260f,
@@ -31,7 +50,9 @@ data class PrismSettings(
     val enrolledSpeakerName: String = "",
     val enrolledSpeakerPitchHz: Float = 0f,
     val neuralWeightsJson: String = "",
-    val autolingRulesJson: String = ""
+    val autolingRulesJson: String = "",
+    val pinnedFrontModesJson: String = "",
+    val savedGoodiesJson: String = ""
 )
 
 class PrismPreferences(private val context: Context) {
@@ -56,11 +77,13 @@ class PrismPreferences(private val context: Context) {
         val SPEAKER_PITCH = floatPreferencesKey("speaker_pitch")
         val NEURAL_WEIGHTS = stringPreferencesKey("neural_weights_json")
         val AUTOLING_RULES = stringPreferencesKey("autoling_rules_json")
+        val PINNED_FRONT_MODES = stringPreferencesKey("pinned_front_modes_json")
+        val SAVED_GOODIES = stringPreferencesKey("saved_goodies_json")
     }
 
     val settingsFlow: Flow<PrismSettings> = context.prismDataStore.data.map { prefs ->
         PrismSettings(
-            accentPresetId = prefs[Keys.ACCENT] ?: "ultraviolet",
+            accentPresetId = prefs[Keys.ACCENT] ?: "celestial",
             darkTheme = prefs[Keys.DARK_THEME] ?: true,
             keyHeightScale = prefs[Keys.KEY_HEIGHT_SCALE] ?: 1.0f,
             keyboardHeightDp = prefs[Keys.KB_HEIGHT_DP] ?: 260f,
@@ -79,14 +102,16 @@ class PrismPreferences(private val context: Context) {
             enrolledSpeakerName = prefs[Keys.SPEAKER_NAME] ?: "",
             enrolledSpeakerPitchHz = prefs[Keys.SPEAKER_PITCH] ?: 0f,
             neuralWeightsJson = prefs[Keys.NEURAL_WEIGHTS] ?: "",
-            autolingRulesJson = prefs[Keys.AUTOLING_RULES] ?: ""
+            autolingRulesJson = prefs[Keys.AUTOLING_RULES] ?: "",
+            pinnedFrontModesJson = prefs[Keys.PINNED_FRONT_MODES] ?: "",
+            savedGoodiesJson = prefs[Keys.SAVED_GOODIES] ?: ""
         )
     }
 
     suspend fun update(transform: (PrismSettings) -> PrismSettings) {
         context.prismDataStore.edit { prefs ->
             val current = PrismSettings(
-                accentPresetId = prefs[Keys.ACCENT] ?: "ultraviolet",
+                accentPresetId = prefs[Keys.ACCENT] ?: "celestial",
                 darkTheme = prefs[Keys.DARK_THEME] ?: true,
                 keyHeightScale = prefs[Keys.KEY_HEIGHT_SCALE] ?: 1.0f,
                 keyboardHeightDp = prefs[Keys.KB_HEIGHT_DP] ?: 260f,
@@ -105,7 +130,9 @@ class PrismPreferences(private val context: Context) {
                 enrolledSpeakerName = prefs[Keys.SPEAKER_NAME] ?: "",
                 enrolledSpeakerPitchHz = prefs[Keys.SPEAKER_PITCH] ?: 0f,
                 neuralWeightsJson = prefs[Keys.NEURAL_WEIGHTS] ?: "",
-                autolingRulesJson = prefs[Keys.AUTOLING_RULES] ?: ""
+                autolingRulesJson = prefs[Keys.AUTOLING_RULES] ?: "",
+                pinnedFrontModesJson = prefs[Keys.PINNED_FRONT_MODES] ?: "",
+                savedGoodiesJson = prefs[Keys.SAVED_GOODIES] ?: ""
             )
             val next = transform(current)
             prefs[Keys.ACCENT] = next.accentPresetId
@@ -128,6 +155,8 @@ class PrismPreferences(private val context: Context) {
             prefs[Keys.SPEAKER_PITCH] = next.enrolledSpeakerPitchHz
             prefs[Keys.NEURAL_WEIGHTS] = next.neuralWeightsJson
             prefs[Keys.AUTOLING_RULES] = next.autolingRulesJson
+            prefs[Keys.PINNED_FRONT_MODES] = next.pinnedFrontModesJson
+            prefs[Keys.SAVED_GOODIES] = next.savedGoodiesJson
         }
     }
 }
